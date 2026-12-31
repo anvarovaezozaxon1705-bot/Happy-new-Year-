@@ -8,6 +8,8 @@ export const SITE = 'https://with-friends-games.faccoli-alexey.workers.dev'
 export const NET = import.meta.env.DEV || location.hostname.endsWith('.workers.dev') || location.hostname === 'localhost'
 export const link = hash => `${NET ? location.origin : SITE}/#${hash}`
 
+export const cardLink = id => `${NET ? location.origin : SITE}/c/${id}`
+
 export async function api(path, opt = {}) {
   let r; try { r = await fetch(`/api/${path}`, opt) } catch { throw new Error('Нет связи. Проверь интернет') }
   const d = await r.json().catch(() => null)

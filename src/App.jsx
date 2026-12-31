@@ -17,7 +17,8 @@ import Cards, { CardPage } from './screens/Cards.jsx'
 // Праздник загружается отдельно и не утяжеляет остальные игры
 const NewYear = lazy(() => import('./screens/NewYear.jsx'))
 const SCREENS = { online: Online, cards: Cards, world: World, durak: Durak, uno: Uno, monopoly: Monopoly, mafia: Mafia, tictac: Tictac, ships: Ships, checkers: Checkers, predictions: Predictions }
-const current = () => location.hash.slice(1)
+// Если к ссылке прилип текст сообщения, отрезаем его
+const current = () => location.hash.slice(1).split(/[^\w-]/)[0]
 
 export default function App() {
   const [route, setRoute] = useState(current)
@@ -52,7 +53,7 @@ export default function App() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t) }, [toast])
 
   const go = r => { if (r === current()) return; location.hash = r; if (!r) history.replaceState(null, '', location.pathname + location.search) }
-  const room = /^room-([A-Z2-9]{5})$/i.exec(route), card = /^card-([A-Z2-9]{20})$/i.exec(route)
+  const room = /^room-([A-Z2-9]{5})$/i.exec(route), card = /^card-([A-Z2-9]{20})/i.exec(route)
   const party = /^newyear(?:-(\w+))?$/.exec(route)
   const Screen = room ? Room : card ? CardPage : Object.hasOwn(SCREENS, route) ? SCREENS[route] : Home
   return (

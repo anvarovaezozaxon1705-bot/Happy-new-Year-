@@ -1,3 +1,4 @@
+import './old.js'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/russo-one'
 import '@fontsource-variable/exo-2'

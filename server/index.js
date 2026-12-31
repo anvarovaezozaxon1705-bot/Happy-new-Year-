@@ -10,10 +10,14 @@ const fail = (text, status = 400) => json({ error: text }, status)
 const text = (s, n) => (typeof s === 'string' ? s.trim().slice(0, n) : '')
 const TYPE = { media: /^(audio|video)\/[\w.+-]+$/, back: /^image\/(jpeg|png|webp)$/ }
 
+// Короткая ссылка на открытку: в чате видно, что это, а в браузере сразу открывается конверт
+const envelope = (site, id) => new Response(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Тебе открытка 💌</title><meta property="og:title" content="Тебе открытка 💌"><meta property="og:description" content="Нажми, чтобы открыть конверт"><meta property="og:site_name" content="With friendS"><meta name="theme-color" content="#1d1220"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1d1220;font:20px sans-serif}a{padding:18px 28px;border-radius:32px;background:#f6c445;color:#2a1803;text-decoration:none}</style><a href="${site}/#card-${id}">Открыть открытку 💌</a><script>location.replace(document.querySelector('a').href)</script></html>`, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } })
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), [, root, kind, id, sub] = url.pathname.split('/')
     if (root === 'bot') return bot.fetch(req, env, ctx)
+    if (root !== 'api' && req.method === 'GET') { const m = /^\/(?:c\/|(?:#|%23)?card-)([A-Z2-9]{20})/i.exec(url.pathname); if (m) return envelope(url.origin, m[1].toUpperCase()) }
     if (root !== 'api') return new Response('Не найдено', { status: 404 })
     if (req.method !== 'GET' && req.headers.get('origin') && req.headers.get('origin') !== url.origin) return fail('Чужой сайт', 403)
     const slow = async () => env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || '-' })).success

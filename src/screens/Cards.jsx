@@ -6,7 +6,7 @@ import { Seg } from '../games/common.jsx'
 import { LOOKS, THEMES } from '../cards/themes.js'
 import { PLAY, playOf } from '../cards/play.js'
 import { falling, paint } from '../cards/art.js'
-import { api, link, myName, NET, OffSite, share, telegram } from '../net/client.jsx'
+import { api, cardLink, myName, NET, OffSite, share, telegram } from '../net/client.jsx'
 import { hush, sfx, unlock } from '../audio.js'
 import { getState, setState } from '../store.js'
 
@@ -68,7 +68,7 @@ export default function Cards({ go }) {
     try { const f = new FormData(); f.append('meta', JSON.stringify({ ...d, play: playOf(d) })); if (media) f.append('media', new Blob([media.blob], { type: media.type }), 'media'); if (back) f.append('back', back.blob, 'back.jpg'); const r = await api('card', { method: 'POST', body: f }); setMade(r); setState(s => ({ cards: [{ id: r.id, key: r.key, to: d.to, theme: d.theme }, ...s.cards].slice(0, 30) })); sfx('king') } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const remove = async c => { try { await api(`card/${c.id}?key=${c.key}`, { method: 'DELETE' }); setNote('Открытка удалена') } catch (e) { return setNote(e.message) } setState(s => ({ cards: s.cards.filter(x => x.id !== c.id) })); if (made?.id === c.id) setMade(null) }
-  const url = made && link(`card-${made.id}`), say = `${d.from.trim() || 'Друг'}: ${T.title}${playOf(d) ? ' Открой конверт, внутри поздравление и игра 🎁' : ''}`
+  const url = made && cardLink(made.id), say = `${d.from.trim() || 'Друг'}: ${T.title}${playOf(d) ? ' Открой конверт, внутри поздравление и игра 🎁' : ''}`
   return (
     <main className="page cardmaker">
       <Top title="Поздравления" sub="Текст, голос, видео и игра внутри" go={go} />
@@ -91,7 +91,7 @@ export default function Cards({ go }) {
           {!NET ? <OffSite what="Отправить открытку можно" /> : made ? <div className="made"><h3>Открытка готова</h3><div className="row"><Btn onClick={() => share(url, say, setNote)}>Отправить ссылку</Btn><a className="btn ghost" href={telegram(url, say)} target="_blank" rel="noopener">В Telegram</a></div><Btn kind="link" onClick={() => go(`card-${made.id}`)}>Посмотреть, как увидит друг</Btn></div>
             : <Btn kind="big" sound="click" disabled={busy} onClick={send}>{busy ? 'Сохраняю…' : 'Получить ссылку'}</Btn>}
           <p className="fine">Открытку увидит каждый, у кого есть ссылка. Через 60 дней она сотрётся сама.</p>
-          {sent.length > 0 && <details><summary>Мои открытки: {sent.length}</summary>{sent.map(c => <div className="row" key={c.id}><span>{THEMES[c.theme]?.name}{c.to && `, ${c.to}`}</span><Btn kind="link" onClick={() => share(link(`card-${c.id}`), 'Тебе открытка', setNote)}>Ссылка</Btn><Btn kind="link" sound="back" onClick={() => remove(c)}>Удалить</Btn></div>)}</details>}
+          {sent.length > 0 && <details><summary>Мои открытки: {sent.length}</summary>{sent.map(c => <div className="row" key={c.id}><span>{THEMES[c.theme]?.name}{c.to && `, ${c.to}`}</span><Btn kind="link" onClick={() => share(cardLink(c.id), 'Тебе открытка', setNote)}>Ссылка</Btn><Btn kind="link" sound="back" onClick={() => remove(c)}>Удалить</Btn></div>)}</details>}
         </div>
       </div>
       {rec && <Recorder kind={rec} close={() => setRec('')} done={b => { setRec(''); if (b.size > MAX - (back?.blob.size || 0)) setErr('Получилось больше 16 МБ. Запиши короче'); else if (b.size) keep(b, setMedia) }} />}
