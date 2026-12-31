@@ -13,21 +13,21 @@ const sort = h => [...h].sort((a, b) => a.c - b.c || a.v.localeCompare(b.v) || a
 
 export default function Uno({ go }) {
   const [players, setPlayers] = useState(null)
-  if (!players) return <CardSetup title="Уно" sub="108 карт, четыре цвета" max={6} go={go} start={setPlayers} rules="Клади карту того же цвета или с тем же знаком. Нечем ходить — бери из колоды. Осталась одна карта — успей нажать «Уно!», иначе получишь ещё две. «+4» можно класть, только если нет карты нужного цвета." />
+  if (!players) return <CardSetup game="uno" title="Уно" sub="108 карт, четыре цвета" max={6} go={go} start={setPlayers} rules="Клади карту того же цвета или с тем же знаком. Нечем ходить — бери из колоды. Осталась одна карта — успей нажать «Уно!», иначе получишь ещё две. «+4» можно класть, только если нет карты нужного цвета." />
   return <Play players={players} go={go} exit={() => setPlayers(null)} />
 }
 
-function Play({ players, go, exit }) {
-  const [s, setS] = useState(() => deal(players.length)), solo = players.some(p => p.bot), [me, setMe] = useState(solo ? 0 : -1), [wild, setWild] = useState(null)
-  const over = s.winner !== null, wait = s.uno !== null, mine = !over && !wait && !players[s.turn].bot, pass = mine && s.turn !== me, my = mine && !pass, unoMe = wait && !players[s.uno].bot
-  const step = a => { setWild(null); sfx({ play: 'move', draw: 'step', uno: 'king', miss: 'bump', pass: 'back' }[a.t]); setS(act(s, a)) }
+export function Play({ players, go, exit, net }) {
+  const [local, setS] = useState(() => (net ? null : deal(players.length))), s = net ? net.s : local, solo = !!net || players.some(p => p.bot), first = net ? net.seat : solo ? 0 : -1, [me, setMe] = useState(first), [wild, setWild] = useState(null)
+  const over = s.winner !== null, wait = s.uno !== null, mine = !over && !wait && !players[s.turn].bot, pass = !net && mine && s.turn !== me, my = mine && s.turn === me, unoMe = wait && (net ? s.uno === me : !players[s.uno].bot)
+  const step = a => { setWild(null); if (net) return net.act(a); sfx({ play: 'move', draw: 'step', uno: 'king', miss: 'bump', pass: 'back' }[a.t]); setS(act(s, a)) }
   useEffect(() => {
-    if (over) return
+    if (over || net) return
     const k = unoMe ? setTimeout(() => step({ t: 'miss' }), 3200) : wait || players[s.turn].bot ? setTimeout(() => step(bot(s)), wait ? 700 : 1050) : 0
     return () => clearTimeout(k)
   }, [s])
-  useEffect(() => { if (over) { sfx(solo && s.winner !== 0 ? 'lose' : 'win'); played('uno') } }, [over])
-  const name = i => players[i].name, you = i => solo && i === 0, ok = my ? legal(s).map(x => x.id) : [], top = s.pile.at(-1)
+  useEffect(() => { if (over) { sfx(solo && s.winner !== first ? 'lose' : 'win'); played('uno') } }, [over])
+  const name = i => players[i].name, you = i => solo && i === first, ok = my ? legal(s).map(x => x.id) : [], top = s.pile.at(-1)
   const tap = x => (x.c === 4 ? (sfx('click'), setWild(x)) : step({ t: 'play', id: x.id }))
   const l = s.log, last = !l ? '' : l.what === 'uno' ? `${name(l.who)}: «Уно!»` : l.what === 'miss' ? `${name(l.who)}: забыто «Уно!», ещё две карты` : l.what === 'draw' ? `${name(l.who)}: карта из колоды` : { skip: 'Следующий пропускает ход', '+2': 'Следующий берёт две карты и пропускает ход', '+4': 'Следующий берёт четыре карты и пропускает ход', rev: 'Ход идёт в другую сторону' }[l.v] || ''
   const status = over ? '' : unoMe ? 'Осталась одна карта!' : my ? (s.drawn !== null ? 'Эту карту можно сразу положить' : ok.length ? 'Твой ход' : 'Ходить нечем, бери карту') : last || `Ходит: ${name(s.turn)}`
@@ -46,7 +46,7 @@ function Play({ players, go, exit }) {
       {!pass && me >= 0 && !over && <Hand>{sort(s.hands[me]).map(x => <button type="button" key={x.id} disabled={!ok.includes(x.id)} aria-label={label(x)} onClick={() => tap(x)}><Card x={x} /></button>)}</Hand>}
       {wild && <div className="veil" onClick={e => e.target === e.currentTarget && setWild(null)}><div className="panel pick"><h2>Какой цвет?</h2><div>{COLORS.map((c, i) => <button type="button" key={c} className={`c${i}`} onClick={() => step({ t: 'play', id: wild.id, color: i })}>{c}</button>)}</div><Btn kind="ghost small" sound="back" onClick={() => setWild(null)}>Другая карта</Btn></div></div>}
       {pass && <Curtain name={name(s.turn)} note={last} ready={() => setMe(s.turn)} />}
-      {over && <Over title={you(s.winner) ? 'Победа за тобой!' : `Победа: ${name(s.winner)}`} text={solo && !you(s.winner) ? `У тебя осталось карт: ${s.hands[0].length}` : ''} again={() => { setS(deal(players.length)); setMe(solo ? 0 : -1) }} exit={exit} />}
+      {over && <Over title={you(s.winner) ? 'Победа за тобой!' : `Победа: ${name(s.winner)}`} text={solo && !you(s.winner) ? `У тебя осталось карт: ${s.hands[first].length}` : ''} again={() => { setS(deal(players.length)); setMe(first) }} exit={exit} net={net} />}
     </main>
   )
 }

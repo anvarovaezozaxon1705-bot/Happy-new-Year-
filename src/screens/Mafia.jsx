@@ -3,6 +3,7 @@ import { Btn, Top } from '../ui.jsx'
 import { choose, dawn, expel, living, mafiaCount, MAX, MIN, ROLES, start, targets } from '../games/mafia.js'
 import { played, useNames } from '../games/common.jsx'
 import { sfx } from '../audio.js'
+import { NetPanel } from '../net/client.jsx'
 
 const ASK = { mafia: 'Кого убираем этой ночью?', doctor: 'Кого спасаешь?', cop: 'Кого проверяешь?', town: 'Кого подозреваешь?' }
 export default function Mafia({ go }) {
@@ -16,6 +17,7 @@ export default function Mafia({ go }) {
         <section className="panel"><h2>Как играть</h2>
           <ol className="steps"><li>Передавайте телефон по кругу: каждый тайно смотрит свою роль.</li><li>Ночью телефон снова идёт по кругу. Нажимают все, поэтому никто не поймёт, кто мафия.</li><li>Утром узнаёте, что случилось, спорите и голосуете.</li></ol>
           <p>На {n} человек: мафия — {m}, доктор, комиссар и мирные — {n - m - 2}. Мирные побеждают, когда мафии не осталось. Мафия — когда её не меньше, чем остальных.</p></section>
+        <NetPanel game="mafia" go={go} text="У каждого свой телефон со своей ролью. Созвонитесь и играйте хоть из разных городов." />
       </div>
     </main>
   )

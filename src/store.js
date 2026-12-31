@@ -4,10 +4,12 @@ const KEY = 'with-friends/v2'
 const fresh = () => ({
   started: false,
   sound: { muted: false, music: 0.5, sfx: 0.7 },
-  world: { stage: 0, items: [], memories: [], secrets: [], pos: null, car: null, money: 20000, energy: 100, hour: 15.5, cars: ['small'], ride: 'small', paint: { small: '#d9e4ea' }, jobs: 0 },
+  world: { stage: 0, items: [], memories: [], secrets: [], pos: null, car: null, money: 20000, energy: 100, hour: 15.5, cars: ['small'], ride: 'small', paint: { small: '#d9e4ea' }, jobs: 0, coop: [] },
   checkers: { played: 0, won: 0 },
   games: { durak: 0, uno: 0, monopoly: 0, mafia: 0, tictac: 0, ships: 0 },
   friends: [],
+  me: '',
+  cards: [],
   predictions: 0,
   hacker: false,
 })
@@ -31,7 +33,7 @@ export function setState(patch) {
   subs.forEach(f => f())
 }
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), getState)
-export const resetProgress = () => setState({ ...fresh(), sound: state.sound, friends: state.friends, started: true })
+export const resetProgress = () => setState({ ...fresh(), sound: state.sound, friends: state.friends, me: state.me, cards: state.cards, started: true })
 
 export const PREDICTIONS_GOAL = 3
 export function sections(s) {

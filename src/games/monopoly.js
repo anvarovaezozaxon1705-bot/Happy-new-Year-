@@ -46,7 +46,8 @@ export const fair = (s, t) => {
   return t.with !== t.from && !he.out && t.give.length + t.get.length > 0 && t.give.every(c => tradable(s, t.from).includes(c)) && t.get.every(c => tradable(s, t.with).includes(c)) && (t.cash >= 0 ? me.money >= t.cash : he.money >= -t.cash)
 }
 
-const say = (s, text) => { s.log = [text, ...s.log].slice(0, 5) }
+// {} — кто ходит, {2} — игрок номер 2. Имена подставляет экран
+const say = (s, text) => { s.log = [text.replaceAll('{}', `{${s.turn}}`), ...s.log].slice(0, 5) }
 const settle = s => { const p = s.players[s.turn]; if (p.money < 0) s.phase = 'debt'; else s.phase = s.again && !p.jam ? 'roll' : 'end'; return s }
 function charge(s, n, to = null) { s.players[s.turn].money -= n; if (to !== null) s.players[to].money += n; s.to = to }
 function goto(s, c, bonus = true) { const p = s.players[s.turn]; if (bonus && c < p.pos) { p.money += 200; say(s, '{} проходит Старт: +200') } p.pos = c }
@@ -86,8 +87,8 @@ function next(s) {
 export function act(state, a, rnd = Math.random) {
   const s = structuredClone(state), i = s.turn, p = s.players[i], no = () => { throw new Error('Так нельзя') }
   if (s.winner !== null) no()
-  if (a.t in can) {
-    if (!can[a.t](s, i, a.c)) no()
+  if (Object.hasOwn(can, a.t)) {
+    if (!Object.hasOwn(s.own, a.c) || !can[a.t](s, i, a.c)) no()
     const x = s.own[a.c], b = BOARD[a.c]
     if (a.t === 'build') { x.h++; p.money -= b.house; say(s, `{} строит: «${b.n}»`) }
     if (a.t === 'sell') { x.h--; p.money += b.house / 2 }

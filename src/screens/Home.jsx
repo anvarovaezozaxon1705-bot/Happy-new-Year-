@@ -6,7 +6,9 @@ import { sfx } from '../audio.js'
 let booted = false
 const LINES = ['INITIALIZING SYSTEM...', 'LOADING TASHKENT...', 'CALIBRATING HUMOR... 100%', 'CALLING FRIENDS... ONLINE']
 const CARDS = [
-  ['world', 'Open World: Ташкент', 'Гуляй по настоящему городу в 3D: машина, автобусы, работа'],
+  ['world', 'Open World: Ташкент', 'Гуляй по настоящему городу в 3D, теперь и вместе с друзьями'],
+  ['online', 'Играть по сети', 'Каждый со своего телефона: отправь другу ссылку'],
+  ['cards', 'Поздравления', 'Открытка с голосом или видео на любой праздник'],
   ['durak', 'Дурак', 'Карты: подкидной, до 6 игроков'],
   ['uno', 'Уно', 'Цвета, «+4» и крик «Уно!»'],
   ['monopoly', 'Монополия', 'Скупи весь Ташкент: Чорсу, Бродвей, Tashkent City'],

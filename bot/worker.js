@@ -2,10 +2,10 @@
 // Ключ бота лежит в секрете Cloudflare BOT_TOKEN, в коде и репозитории его нет.
 const BOT = 'With_friendS_games_bot'
 const SHARE = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}`)}&text=${encodeURIComponent('Заходи играть вместе: Ташкент в 3D, карты, монополия, уно и мафия')}`
-const HELLO = 'Привет! Это <b>With friendS</b> 🤝💚 Игры для своих.\n\n🏙 <b>Ташкент</b>: гуляй по настоящему городу в 3D, води машину, работай\n🃏 <b>Дурак</b> и 🌈 <b>Уно</b>: с компьютером или с друзьями\n🏠 <b>Монополия</b>: скупи весь Ташкент\n🕵️ <b>Мафия</b>: для компании от 5 человек\n🚢 <b>Морской бой</b>, ❌ <b>крестики-нолики</b>, ⚫️ <b>шашки</b>\n🔮 <b>Прогнозы</b>: что ждёт в 2027 году\n\nВыбирай, во что играем:'
-const COMMANDS = [['tashkent', 'Открыть Ташкент'], ['durak', 'Карты: дурак'], ['uno', 'Уно'], ['monopoly', 'Монополия по Ташкенту'], ['mafia', 'Мафия для компании'], ['ships', 'Морской бой'], ['tictac', 'Крестики-нолики'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
-const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси. Работа и гараж — в телефоне.\n\nВ карты, уно, монополию, мафию и морской бой с друзьями играют на одном телефоне, передавая его по кругу.\n\nПрогресс сохраняется на твоём телефоне.'
-const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], durak: ['🃏 Дурак', 'durak'], uno: ['🌈 Уно', 'uno'], monopoly: ['🏠 Монополия', 'monopoly'], mafia: ['🕵️ Мафия', 'mafia'], ships: ['🚢 Морской бой', 'ships'], tictac: ['❌ Крестики-нолики', 'tictac'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'] }
+const HELLO = 'Привет! Это <b>With friendS</b> 🤝💚 Игры для своих.\n\n🏙 <b>Ташкент</b>: гуляй по настоящему городу в 3D, води машину, работай\n👥 <b>По сети</b>: играйте с разных телефонов\n💌 <b>Поздравления</b>: открытка с голосом или видео\n🃏 <b>Дурак</b> и 🌈 <b>Уно</b>: с компьютером или с друзьями\n🏠 <b>Монополия</b>: скупи весь Ташкент\n🕵️ <b>Мафия</b>: для компании от 5 человек\n🚢 <b>Морской бой</b>, ❌ <b>крестики-нолики</b>, ⚫️ <b>шашки</b>\n🔮 <b>Прогнозы</b>: что ждёт в 2027 году\n\nВыбирай, во что играем:'
+const COMMANDS = [['tashkent', 'Открыть Ташкент'], ['online', 'Играть по сети'], ['cards', 'Поздравить друга'], ['durak', 'Карты: дурак'], ['uno', 'Уно'], ['monopoly', 'Монополия по Ташкенту'], ['mafia', 'Мафия для компании'], ['ships', 'Морской бой'], ['tictac', 'Крестики-нолики'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
+const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси. Работа и гараж — в телефоне.\n\nС друзьями можно играть по сети: создай комнату и отправь ссылку. Или на одном телефоне, передавая его по кругу.\n\nПрогресс сохраняется на твоём телефоне.'
+const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], online: ['👥 Играть по сети', 'online'], cards: ['💌 Поздравить', 'cards'], durak: ['🃏 Дурак', 'durak'], uno: ['🌈 Уно', 'uno'], monopoly: ['🏠 Монополия', 'monopoly'], mafia: ['🕵️ Мафия', 'mafia'], ships: ['🚢 Морской бой', 'ships'], tictac: ['❌ Крестики-нолики', 'tictac'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'] }
 
 async function api(env, method, body) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -31,7 +31,7 @@ export function answer(msg, site) {
   if (name === 'invite') return { chat_id, text: 'Кого зовём?', reply_markup: { inline_keyboard: [[{ text: '💚 Отправить другу', url: SHARE }]] } }
   return {
     chat_id, parse_mode: 'HTML', text: name === 'help' ? HELP : HELLO,
-    reply_markup: { inline_keyboard: [play(site, 'tashkent'), ...[['durak', 'uno'], ['monopoly', 'mafia'], ['ships', 'tictac'], ['checkers', 'predictions']].map(r => r.flatMap(k => play(site, k))), [{ text: '💚 Позвать друзей', url: SHARE }]] },
+    reply_markup: { inline_keyboard: [play(site, 'tashkent'), ...[['online', 'cards'], ['durak', 'uno'], ['monopoly', 'mafia'], ['ships', 'tictac'], ['checkers', 'predictions']].map(r => r.flatMap(k => play(site, k))), [{ text: '💚 Позвать друзей', url: SHARE }]] },
   }
 }
 

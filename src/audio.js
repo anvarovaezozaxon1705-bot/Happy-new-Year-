@@ -3,10 +3,13 @@ import { getState, setState } from './store.js'
 
 let ctx, musicBus, sfxBus, timer, step = 0, nextAt = 0, noise
 
+let quiet = false
+// Пока звучит голос друга, музыка молчит
+export const hush = on => { quiet = on; level() }
 const level = () => {
   if (!ctx) return
   const s = getState().sound
-  musicBus.gain.setTargetAtTime(s.muted ? 0 : s.music * 0.42, ctx.currentTime, 0.12)
+  musicBus.gain.setTargetAtTime(s.muted || quiet ? 0 : s.music * 0.42, ctx.currentTime, 0.12)
   sfxBus.gain.setTargetAtTime(s.muted ? 0 : s.sfx * 0.8, ctx.currentTime, 0.02)
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Btn, Top } from '../ui.jsx'
 import { act, bot, deal, legal, rank, RANKS, sorted, suit, SUITS } from '../games/durak.js'
 import { CardSetup, Curtain, Hand, Over, played, Seats } from '../games/common.jsx'
@@ -11,14 +11,16 @@ const Card = ({ c, trump, ...p }) => <span {...p} className={`pcard ${suit(c) ==
 
 export default function Durak({ go }) {
   const [players, setPlayers] = useState(null)
-  if (!players) return <CardSetup title="Дурак" sub="Подкидной, 36 карт" max={6} go={go} start={setPlayers} rules="Отбивайся картой старше той же масти или козырем. Подкидывать можно карты тех достоинств, что уже лежат на столе, всего до шести. Кто последним остался с картами, тот и дурак." />
+  if (!players) return <CardSetup game="durak" title="Дурак" sub="Подкидной, 36 карт" max={6} go={go} start={setPlayers} rules="Отбивайся картой старше той же масти или козырем. Подкидывать можно карты тех достоинств, что уже лежат на столе, всего до шести. Кто последним остался с картами, тот и дурак." />
   return <Play players={players} go={go} exit={() => setPlayers(null)} />
 }
 
-function Play({ players, go, exit }) {
-  const [s, setS] = useState(() => deal(players.length)), [ghost, setGhost] = useState(null), solo = players.some(p => p.bot), [me, setMe] = useState(solo ? 0 : -1), t = useRef()
-  const mine = !s.over && !ghost && !players[s.turn].bot, pass = mine && s.turn !== me, my = mine && !pass
+export function Play({ players, go, exit, net }) {
+  const [local, setS] = useState(() => (net ? null : deal(players.length))), s = net ? net.s : local, [ghost, setGhost] = useState(null), solo = !!net || players.some(p => p.bot), first = net ? net.seat : solo ? 0 : -1, [me, setMe] = useState(first), t = useRef(), seen = useRef(s.k)
+  const mine = !s.over && !ghost && !players[s.turn].bot, pass = !net && mine && s.turn !== me, my = mine && s.turn === me
+  useLayoutEffect(() => { if (!net || s.k === seen.current) return; seen.current = s.k; setGhost(s.gone); clearTimeout(t.current); t.current = setTimeout(() => setGhost(null), 1300) }, [s.k])
   const step = a => {
+    if (net) return net.act(a)
     const n = act(s, a), card = a.t === 'play'
     sfx(card ? (s.phase === 'defend' ? 'capture' : 'move') : 'back')
     if (n.table.length) return setS(n)
@@ -28,10 +30,10 @@ function Play({ players, go, exit }) {
   }
   useEffect(() => () => clearTimeout(t.current), [])
   useEffect(() => { if (s.over || ghost || !players[s.turn].bot) return; const k = setTimeout(() => step(bot(s)), s.hands[0].length || s.deck.length ? 950 : 350); return () => clearTimeout(k) }, [s, ghost])
-  useEffect(() => { if (s.over && !ghost) { sfx(solo && s.loser === 0 ? 'lose' : 'win'); played('durak') } }, [s.over, ghost])
-  const again = () => { setS(deal(players.length)); setMe(solo ? 0 : -1) }
+  useEffect(() => { if (s.over && !ghost) { sfx(solo && s.loser === first ? 'lose' : 'win'); played('durak') } }, [s.over, ghost])
+  const again = () => { setS(deal(players.length)); setMe(first) }
 
-  const name = i => players[i].name, ok = my ? legal(s) : [], table = ghost || s.table, you = i => solo && i === 0
+  const name = i => players[i].name, ok = my ? legal(s) : [], table = ghost || s.table, you = i => solo && i === first
   const last = s.log && (s.log.what === 'took' ? (you(s.log.who) ? 'Ты забираешь карты' : `${name(s.log.who)} забирает карты`) : s.log.what === 'beat' ? 'Бито' : '')
   const status = ghost ? last : s.over ? '' : my ? { attack: `Ходи под: ${name(s.defender)}`, defend: ok.length ? 'Отбивайся или забирай' : 'Отбиться нечем', throw: s.taking ? 'Можно подкинуть вдогонку' : 'Подкинешь?' }[s.phase] : pass ? '' : s.phase === 'defend' ? `${name(s.turn)} отбивается` : s.phase === 'throw' ? `${name(s.turn)} думает, подкинуть ли` : `Ходит: ${name(s.turn)}`
   return (
@@ -49,7 +51,7 @@ function Play({ players, go, exit }) {
         {my && s.phase === 'throw' && <Btn kind="small" onClick={() => step({ t: 'pass' })}>{s.taking ? 'Хватит' : 'Бито'}</Btn>}</div>
       {!pass && me >= 0 && !s.over && <Hand>{sorted(s, s.hands[me]).map(c => <button type="button" key={c} disabled={!ok.includes(c)} aria-label={cardName(c)} onClick={() => step({ t: 'play', c })}><Card c={c} trump={s.trump} /></button>)}</Hand>}
       {pass && <Curtain name={name(s.turn)} note={last || (s.phase === 'defend' ? `${name(s.attacker)} и компания ждут, как отобьёшься` : '')} ready={() => setMe(s.turn)} />}
-      {s.over && !ghost && <Over title={s.loser === null ? 'Ничья' : you(s.loser) ? 'Дурак сегодня ты' : `Дурак: ${name(s.loser)}`} text={s.loser === null ? 'Карты кончились одновременно.' : you(s.loser) ? 'Бывает. Реванш?' : solo ? 'А ты нет, поздравляю.' : 'Остальные молодцы.'} again={again} exit={exit} />}
+      {s.over && !ghost && <Over title={s.loser === null ? 'Ничья' : you(s.loser) ? 'Дурак сегодня ты' : `Дурак: ${name(s.loser)}`} text={s.loser === null ? 'Карты кончились одновременно.' : you(s.loser) ? 'Бывает. Реванш?' : solo ? 'А ты нет, поздравляю.' : 'Остальные молодцы.'} again={again} exit={exit} net={net} />}
     </main>
   )
 }

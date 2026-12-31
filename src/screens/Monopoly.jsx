@@ -14,20 +14,18 @@ const Die = ({ v }) => <i className="die" role="img" aria-label={`Выпало $
 export default function Monopoly({ go }) {
   const [players, setPlayers] = useState(null), [limit, setLimit] = useState(15)
   if (players) return <Play players={players} limit={limit} go={go} exit={() => setPlayers(null)} />
-  return <CardSetup title="Монополия" sub="По улицам Ташкента" max={6} go={go} start={setPlayers} solo="Покупай районы, строй дома и меняйся участками." group="Один телефон на всех. Прятать ничего не нужно, все смотрят на одно поле." button="Начать игру"
+  return <CardSetup game="monopoly" title="Монополия" sub="По улицам Ташкента" max={6} go={go} start={setPlayers} solo="Покупай районы, строй дома и меняйся участками." group="Один телефон на всех. Прятать ничего не нужно, все смотрят на одно поле." button="Начать игру"
     top={<section className="panel wide"><h2>Сколько играем</h2><Seg label="Длина игры" value={limit} set={setLimit} items={[[15, '15 кругов'], [30, '30 кругов'], [0, 'До последнего']]} /></section>}
     rules="Суммы в тысячах сумов. Собери все участки одного цвета, тогда можно строить дома, и плата вырастет в разы. Прошёл Старт — получи 200. Вместо тюрьмы здесь пробка. Аукционов нет: не купил участок, он ждёт следующего. Если кругов ограниченное число, побеждает самый богатый." />
 }
 
-function Play({ players, limit, go, exit }) {
-  const [s, setS] = useState(() => deal(players.length, limit)), [shown, setShown] = useState(() => players.map(() => 0)), [cell, setCell] = useState(null), [panel, setPanel] = useState(null), [offer, setOffer] = useState(null), log = useRef()
-  const over = s.winner !== null, i = s.turn, p = s.players[i], me = players[i], moving = shown.some((x, k) => x !== s.players[k].pos && !s.players[k].out), my = !over && !me.bot && !moving && !offer
-  const text = t => t.replace(/\{(\d*)\}/g, (_, k) => players[k === '' ? s.turn : +k].name)
+export function Play({ players, limit: len, go, exit, net }) {
+  const [local, setS] = useState(() => (net ? null : deal(players.length, len))), s = net ? net.s : local, limit = s.limit, [shown, setShown] = useState(() => players.map(() => 0)), [cell, setCell] = useState(null), [panel, setPanel] = useState(null), [ask, setOffer] = useState(null), log = useRef(), offer = net ? s.offer?.with === net.seat && s.offer : ask
+  const over = s.winner !== null, i = s.turn, p = s.players[i], me = players[i], moving = shown.some((x, k) => x !== s.players[k].pos && !s.players[k].out), my = !over && !me.bot && !moving && !offer && (!net || (i === net.seat && !s.offer))
+  const text = t => t.replace(/\{(\d+)\}/g, (_, k) => players[+k].name)
   const step = a => {
-    const n = act(s, a), fresh = n.log.length && n.log[0] !== s.log[0]
-    // Имя подставляем сразу: потом ход перейдёт к другому
-    if (fresh || n.log !== s.log) { const k = n.log.indexOf(s.log[0]); n.log = n.log.map((t, q) => (k < 0 || q < k ? t.replace(/\{(\d*)\}/g, (_, w) => players[w === '' ? i : +w].name) : t)) }
-    sfx({ roll: 'step', buy: 'pickup', build: 'king', trade: a.ok ? 'king' : 'back', bankrupt: 'lose', end: 'click' }[a.t] || 'move'); setS(n)
+    if (net) return net.act(a)
+    sfx({ roll: 'step', buy: 'pickup', build: 'king', trade: a.ok ? 'king' : 'back', bankrupt: 'lose', end: 'click' }[a.t] || 'move'); setS(act(s, a))
   }
   // Фишка идёт по клеткам, а при переносе прыгает
   useEffect(() => {
@@ -36,14 +34,14 @@ function Play({ players, limit, go, exit }) {
     return () => clearTimeout(t)
   }, [s, shown])
   useEffect(() => {
-    if (over || !me.bot || moving || offer) return
+    if (net || over || !me.bot || moving || offer) return
     const a = bot(s), t = setTimeout(() => { if (a.t !== 'trade') return step(a); if (players[a.with].bot) return step({ ...a, ok: agrees(s, a) }); sfx('talk'); setPanel(null); setCell(null); setOffer(a) }, a.t === 'end' ? 700 : 950)
     return () => clearTimeout(t)
   }, [s, moving, offer])
-  useEffect(() => { if (over) { setPanel(null); setCell(null); played('monopoly'); sfx(players.some(x => x.bot) && s.winner !== 0 ? 'lose' : 'win') } }, [over])
+  useEffect(() => { if (over) { setPanel(null); setCell(null); played('monopoly'); sfx((net ? s.winner !== net.seat : players.some(x => x.bot) && s.winner !== 0) ? 'lose' : 'win') } }, [over])
   const b = BOARD[shown[i]], card = !moving && s.card, stuck = p.money + raise(s, i) < 0
-  const send = t => { setPanel(null); if (players[t.with].bot) step({ ...t, ok: agrees(s, t) }); else setOffer(t) }
-  const status = over ? '' : moving ? '' : s.phase === 'debt' ? (stuck ? 'Долг больше всего имущества' : `Не хватает ${-p.money}. Заложи участок или продай дома`) : s.phase === 'buy' ? `«${b.n}» свободен. Цена ${b.price}` : p.jam && s.phase === 'roll' ? `Пробка. Нужен дубль, попытка ${p.jam} из 3` : s.phase === 'roll' && s.dice ? 'Дубль! Ещё один бросок' : ''
+  const send = t => { setPanel(null); if (net) net.act(t); else if (players[t.with].bot) step({ ...t, ok: agrees(s, t) }); else setOffer(t) }
+  const status = over ? '' : moving ? '' : s.offer && !offer ? `${players[s.offer.with].name}: думает над обменом` : net && i !== net.seat ? '' : s.phase === 'debt' ? (stuck ? 'Долг больше всего имущества' : `Не хватает ${-p.money}. Заложи участок или продай дома`) : s.phase === 'buy' ? `«${b.n}» свободен. Цена ${b.price}` : p.jam && s.phase === 'roll' ? `Пробка. Нужен дубль, попытка ${p.jam} из 3` : s.phase === 'roll' && s.dice ? 'Дубль! Ещё один бросок' : ''
   return (
     <main className="page mono">
       <Top title="Монополия" sub={limit ? `Круг ${Math.min(s.round, limit)} из ${limit}` : `Круг ${s.round}`} go={go} />
@@ -62,7 +60,7 @@ function Play({ players, limit, go, exit }) {
         </div>
         <div className="side">
           <div className="purses">{players.map((q, k) => <div key={k} style={{ '--p': COLORS[k] }} className={`${k === i && !over ? 'on' : ''} ${s.players[k].out ? 'dead' : ''}`}><i /><span>{q.name}</span><b>{s.players[k].out ? 'вне игры' : s.players[k].money}</b></div>)}</div>
-          {!over && <div className="turn"><p className="status" role="status">{status || (me.bot ? `Ходит: ${me.name}` : players.some(x => x.bot) ? 'Твой ход' : `Ходит: ${me.name}`)}</p>
+          {!over && <div className="turn"><p className="status" role="status">{status || (net ? (i === net.seat ? 'Твой ход' : `Ходит: ${me.name}`) : me.bot ? `Ходит: ${me.name}` : players.some(x => x.bot) ? 'Твой ход' : `Ходит: ${me.name}`)}</p>
             {my && <div className="row">
               {s.phase === 'roll' && <Btn onClick={() => step({ t: 'roll' })}>Бросить кубики</Btn>}
               {s.phase === 'roll' && p.jam > 0 && <><Btn kind="ghost" disabled={p.money < 50} onClick={() => step({ t: 'pay' })}>Выехать за 50</Btn>{p.free > 0 && <Btn kind="ghost" onClick={() => step({ t: 'free' })}>Объезд</Btn>}</>}
@@ -72,14 +70,14 @@ function Play({ players, limit, go, exit }) {
               {mine(s, i).length > 0 && <Btn kind="ghost" onClick={() => setPanel('own')}>Моё имущество</Btn>}
               {(s.phase === 'end' || s.phase === 'roll') && Object.keys(s.own).length > 0 && <Btn kind="ghost" onClick={() => setPanel('trade')}>Обмен</Btn>}
             </div>}</div>}
-          {over && <Over title={players.some(x => x.bot) && s.winner === 0 ? 'Ташкент твой!' : `Победа: ${players[s.winner].name}`} text={players.map((q, k) => `${q.name}: ${s.players[k].out ? 'вне игры' : worth(s, k)}`).join(' · ')} again={() => { setS(deal(players.length, limit)); setShown(players.map(() => 0)) }} exit={exit} />}
+          {over && <Over title={(net ? s.winner === net.seat : players.some(x => x.bot) && s.winner === 0) ? 'Ташкент твой!' : `Победа: ${players[s.winner].name}`} text={players.map((q, k) => `${q.name}: ${s.players[k].out ? 'вне игры' : worth(s, k)}`).join(' · ')} again={() => { setS(deal(players.length, limit)); setShown(players.map(() => 0)) }} exit={exit} net={net} />}
         </div>
       </div>
       {cell !== null && <Modal close={() => setCell(null)}><Deed c={cell} s={s} players={players} /></Modal>}
       {panel === 'own' && my && <Modal close={() => setPanel(null)}><h2>Моё имущество</h2><p>На руках: {p.money}</p><div className="own">{mine(s, i).map(c => <div key={c}><i style={{ background: BOARD[c].t === 'street' ? GROUPS[BOARD[c].g] : '#8fa3d8' }} /><div><b>{BOARD[c].n}</b><small>{s.own[c].m ? 'в залоге' : s.own[c].h === 5 ? 'отель' : s.own[c].h ? `домов: ${s.own[c].h}` : full(s, c) && BOARD[c].t === 'street' ? 'весь цвет твой' : ''}</small></div>
         {can.build(s, i, c) && s.phase !== 'debt' && <Btn kind="small" onClick={() => step({ t: 'build', c })}>{s.own[c].h === 4 ? 'Отель' : 'Дом'} −{BOARD[c].house}</Btn>}{can.sell(s, i, c) && <Btn kind="small ghost" onClick={() => step({ t: 'sell', c })}>Продать дом +{BOARD[c].house / 2}</Btn>}{can.mort(s, i, c) && <Btn kind="small ghost" onClick={() => step({ t: 'mort', c })}>Залог +{BOARD[c].price / 2}</Btn>}{can.unmort(s, i, c) && <Btn kind="small ghost" onClick={() => step({ t: 'unmort', c })}>Выкупить −{unmort(c)}</Btn>}</div>)}</div></Modal>}
       {panel === 'trade' && my && <Modal close={() => setPanel(null)}><Trade s={s} players={players} send={send} /></Modal>}
-      {offer && <div className="veil"><div className="panel"><h2>{players[offer.with].name}, согласие?</h2><p>{players[offer.from].name} предлагает обмен.</p><p><b>Ты получаешь:</b> {[...offer.give.map(c => BOARD[c].n), offer.cash > 0 && `${offer.cash} деньгами`].filter(Boolean).join(', ') || 'ничего'}</p><p><b>Ты отдаёшь:</b> {[...offer.get.map(c => BOARD[c].n), offer.cash < 0 && `${-offer.cash} деньгами`].filter(Boolean).join(', ') || 'ничего'}</p><div className="row"><Btn onClick={() => { setOffer(null); step({ ...offer, ok: true }) }}>Согласиться</Btn><Btn kind="ghost" sound="back" onClick={() => { setOffer(null); step({ ...offer, ok: false }) }}>Отказаться</Btn></div></div></div>}
+      {offer && <div className="veil"><div className="panel"><h2>{players[offer.with].name}, согласие?</h2><p>{players[offer.from].name} предлагает обмен.</p><p><b>Ты получаешь:</b> {[...offer.give.map(c => BOARD[c].n), offer.cash > 0 && `${offer.cash} деньгами`].filter(Boolean).join(', ') || 'ничего'}</p><p><b>Ты отдаёшь:</b> {[...offer.get.map(c => BOARD[c].n), offer.cash < 0 && `${-offer.cash} деньгами`].filter(Boolean).join(', ') || 'ничего'}</p><div className="row"><Btn onClick={() => { setOffer(null); step(net ? { t: 'answer', ok: true } : { ...offer, ok: true }) }}>Согласиться</Btn><Btn kind="ghost" sound="back" onClick={() => { setOffer(null); step(net ? { t: 'answer', ok: false } : { ...offer, ok: false }) }}>Отказаться</Btn></div></div></div>}
     </main>
   )
 }

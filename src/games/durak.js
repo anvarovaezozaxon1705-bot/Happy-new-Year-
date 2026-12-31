@@ -43,7 +43,7 @@ function finish(s) {
   const line = [s.attacker, ...Array.from({ length: n }, (_, k) => (s.attacker + k) % n).filter(i => i !== s.attacker && i !== d), d]
   for (const i of line) while (s.hands[i].length < 6 && s.deck.length) s.hands[i].push(s.deck.pop())
   const left = s.hands.map((_, i) => i).filter(i => alive(s, i))
-  s.log = { who: d, what: took ? 'took' : 'beat' }
+  s.log = { who: d, what: took ? 'took' : 'beat' }; s.gone = s.table; s.k = (s.k || 0) + 1
   if (left.length <= 1) return Object.assign(s, { over: true, loser: left[0] ?? null, table: [], taking: false })
   return round(s, took || !alive(s, d) ? after(s, d) : d)
 }

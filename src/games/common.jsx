@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Btn, Top } from '../ui.jsx'
 import { getState, setState } from '../store.js'
 import { sfx } from '../audio.js'
+import { NetPanel } from '../net/client.jsx'
 
 const BOTS = ['Лола', 'Рустам', 'Камила']
 export const played = id => setState(s => ({ games: { ...s.games, [id]: (s.games[id] || 0) + 1 } }))
@@ -27,7 +28,7 @@ export function useNames(min, max) {
   return { names, ui, save }
 }
 
-export function CardSetup({ title, sub, rules, max, go, start, top, button = 'Раздать карты', solo = 'Соперники в твои карты не подглядывают.', group = 'Один телефон на всех: сходи и передай дальше. Чужие карты спрятаны.' }) {
+export function CardSetup({ game, title, sub, rules, max, go, start, top, button = 'Раздать карты', solo = 'Соперники в твои карты не подглядывают.', group = 'Один телефон на всех: сходи и передай дальше. Чужие карты спрятаны.' }) {
   const [bots, setBots] = useState(2), f = useNames(2, max)
   return (
     <main className="page">
@@ -44,6 +45,7 @@ export function CardSetup({ title, sub, rules, max, go, start, top, button = 'Р
           {f.ui}
           <Btn onClick={() => { f.save(); start(f.names.map(name => ({ name }))) }}>{button}</Btn>
         </section>
+        <NetPanel game={game} go={go} />
       </div>
       <p className="rules">{rules}</p>
     </main>
@@ -62,8 +64,9 @@ export const Seats = ({ players, turn, counts, me, mark }) => (
   <div className="seats">{players.map((p, i) => i === me ? null : <div key={i} className={turn === i ? 'on' : ''}><b>{p.name}</b><span className="backs" aria-hidden="true">{Array.from({ length: Math.min(6, counts[i]) }, (_, k) => <i key={k} />)}</span><small>{counts[i] || '0'} карт{end(counts[i])}{mark?.(i) ? ` · ${mark(i)}` : ''}</small></div>)}</div>
 )
 const end = n => (n % 10 === 1 && n % 100 !== 11 ? 'а' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'ы' : '')
-export function Over({ title, text, again, exit }) {
+export function NetAgain({ net, exit }) { return <div className="row">{net.host ? <Btn onClick={net.again}>Ещё партию</Btn> : <p>Ещё партию начнёт {net.hostName}</p>}<Btn kind="ghost" sound="back" onClick={exit}>Выйти</Btn></div> }
+export function Over({ title, text, again, exit, net }) {
   const ref = useRef()
   useEffect(() => { ref.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [])
-  return <div className="over" ref={ref}><h2>{title}</h2>{text && <p>{text}</p>}<div className="row"><Btn onClick={again}>Сыграть ещё</Btn><Btn kind="ghost" sound="back" onClick={exit}>Сменить режим</Btn></div></div>
+  return <div className="over" ref={ref}><h2>{title}</h2>{text && <p>{text}</p>}{net ? <NetAgain net={net} exit={exit} /> : <div className="row"><Btn onClick={again}>Сыграть ещё</Btn><Btn kind="ghost" sound="back" onClick={exit}>Сменить режим</Btn></div>}</div>
 }

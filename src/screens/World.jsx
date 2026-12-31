@@ -8,6 +8,9 @@ import { loadCity } from '../city/town.js'
 import { LANDMARKS, MEMORIES } from '../city/map.js'
 import { SECRETS, TASKS } from '../city/quests.js'
 import { POSTCARDS } from '../content.js'
+import { COOP } from '../city/coop.js'
+import { NetPanel } from '../net/client.jsx'
+import { Invite, Says } from './Online.jsx'
 
 const TIPS = [
   'Совет: в телефоне есть работа. Начни с курьера, если машина ещё не нравится.',
@@ -46,6 +49,7 @@ function CityMap({ game, meta, close, ride }) {
           {zoom >= 2.5 && LANDMARKS.map(([k, n]) => <button type="button" key={k} className="place" style={pc(meta.spots[k])} onClick={e => { e.stopPropagation(); sfx('click'); setPin({ ...meta.spots[k], n }) }}>{n}</button>)}
           <i className="dot car" style={pc(game.car)} />
           {game.goals().map((o, i) => <i key={i} className="dot goal" style={pc(o)} />)}
+          {game.net && [...game.net.peers.values()].map(q => <span key={q.id} className="dot pal" style={pc(q)}><em>{q.name}</em></span>)}
           <i className="dot me" style={pc(game.p)} />
           {pin && <i className="dot pin" style={pc(pin)} />}
         </div>
@@ -80,13 +84,27 @@ function BusBoard({ data, close }) {
 }
 
 const COLORS = ['#eef0f0', '#1b1d21', '#a51d2a', '#1f4f9c', '#d9a421', '#2f6f4c', '#d9e4ea', '#7b3fa0']
-function Phone({ game, hud, close }) {
-  const [tab, setTab] = useState('job'), [, again] = useState(0), s = game.s, act = f => () => { f(); again(x => x + 1) }
+function Together({ game, net, close, go }) {
+  if (!net) return <NetPanel game="world" go={go} title="Гулять вместе" text="Один Ташкент на всех: видите друг друга, катаетесь в одной машине и проходите 20 совместных заданий. До 8 человек." />
+  const { room } = net, G = game.net, others = room.players.filter(p => p.id !== room.me), done = game.s.coop || [], n = room.players.filter(p => p.on).length, cur = room.task && COOP.find(t => t.id === room.task.id)
+  return <>
+    <Invite code={room.code} title="Ташкент вместе" say={net.say} />
+    <Says send={k => { net.link.send({ t: 'say', k }); close() }} />
+    {others.map(p => { const q = G.peers.get(p.id); return <div className="offer" key={p.id}><div><strong>{p.name}</strong><small>{!p.on ? 'не в сети' : q ? `${Math.round(Math.hypot(q.x - game.p.x, q.y - game.p.y))} м от тебя` : 'сейчас не видно'}</small></div>{q && !G.nocab && <Btn kind="small ghost" onClick={() => { close(); G.join(p.id) }}>К другу</Btn>}</div> })}
+    <h3>Задания вместе: {done.length} из {COOP.length}</h3>
+    {n < 2 && <p>Для заданий нужны хотя бы двое. Отправь ссылку другу.</p>}
+    {cur && <div className="offer"><div><strong>Сейчас: {cur.name}</strong><small>{G.hint()}</small></div><Btn kind="small ghost" onClick={() => net.link.send({ t: 'stop' })}>Отменить</Btn></div>}
+    {!cur && COOP.map(t => <div className="offer" key={t.id}><div><strong>{done.includes(t.id) && '✓ '}{t.name}</strong><small>{t.text}</small><em>{t.win ? `победителю ${sum(t.win)}` : `каждому ${sum(t.pay)}`}</em></div><Btn kind="small" disabled={n < 2} onClick={() => { G.start(t.id); close() }}>Начать</Btn></div>)}
+  </>
+}
+function Phone({ game, hud, close, net, go }) {
+  const [tab, setTab] = useState(net ? 'net' : 'job'), [, again] = useState(0), s = game.s, act = f => () => { f(); again(x => x + 1) }
   return (
     <div className="veil" onClick={e => e.target === e.currentTarget && close()}><div className="panel phone">
       <div className="phone-top"><span>{hud.clock}</span><b>{sum(s.money)}</b></div>
-      <div className="seg" role="tablist">{[['job', 'Работа'], ['cars', 'Гараж'], ['help', 'Как играть']].map(([k, n]) => <button type="button" role="tab" aria-selected={tab === k} key={k} onClick={() => { sfx('click'); setTab(k) }}>{n}</button>)}</div>
+      <div className="seg" role="tablist">{[['net', 'Вместе'], ['job', 'Работа'], ['cars', 'Гараж'], ['help', 'Помощь']].map(([k, n]) => <button type="button" role="tab" aria-selected={tab === k} key={k} onClick={() => { sfx('click'); setTab(k) }}>{n}</button>)}</div>
       <div className="phone-in">
+        {tab === 'net' && <Together game={game} net={net} close={close} go={go} />}
         {tab === 'job' && <>
           {game.job && <div className="offer"><div><strong>Сейчас: {JOBS[game.job.type][0]}</strong><small>{game.job.text}</small></div><Btn kind="small ghost" onClick={act(() => game.quit())}>Отменить</Btn></div>}
           {!game.job && Object.entries(JOBS).map(([k, [n, d, p]]) => <div className="offer" key={k}><div><strong>{n}</strong><small>{d}</small><em>{p}</em></div><Btn kind="small" onClick={() => { game.hire(k); close() }}>Начать</Btn></div>)}
@@ -178,7 +196,7 @@ function Dialog({ d, close }) {
   )
 }
 
-export default function World({ go }) {
+export default function World({ go, net }) {
   const cv = useRef(), mini = useRef(), game = useRef()
   const [font, setFont] = useState(false), [ready, setReady] = useState(false)
   const [hud, setHud] = useState(null), [dialog, setDialog] = useState(null), [memory, setMemory] = useState(null), [map, setMap] = useState(false), [finale, setFinale] = useState(false)
@@ -193,7 +211,7 @@ export default function World({ go }) {
     if (!ready) return
     let g
     try { g = game.current = new Game(cv.current, {
-      save: getState().world, meta,
+      save: getState().world, meta, link: net?.link,
       on: {
         save: world => setState({ world }), hud: setHud,
         dialog: (who, lines, then) => { sfx('talk'); g.pause(true); setDialog({ who, lines, then, id: Math.random() }) },
@@ -213,7 +231,7 @@ export default function World({ go }) {
   useEffect(() => { game.current?.pause(!!modal) }, [modal])
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 3000); return () => clearTimeout(t) }, [note])
   const ride = async (to, how) => {
-    const g = game.current, price = how === 'Метро' ? 2000 : taxiFare(g, to)
+    const g = game.current; if (g.net?.nocab) { setMap(false); setMetro(null); return setNote('Во время этого задания такси и метро не работают') } const price = how === 'Метро' ? 2000 : taxiFare(g, to)
     if (g.s.money < price) { setMap(false); setMetro(null); return setNote(`Не хватает денег: нужно ${sum(price)}. Работа есть в телефоне`) }
     setMap(false); setMetro(null); setTrip(how === 'Метро' ? `Метро · ${to.n}` : 'Такси уже едет'); sfx(how === 'Метро' ? 'secret' : 'car')
     const [ok] = await Promise.all([g.travel(to.x, to.y).catch(() => false), wait(900)])
@@ -239,7 +257,7 @@ export default function World({ go }) {
         <div className="hud-l">
           <button type="button" className="round" aria-label="В меню" onClick={() => { sfx('back'); go('') }}><Icon n="back" /></button>
           <div className="quest">
-            <b>{hud.job ? `Работа: ${hud.job}` : hud.stage === 6 ? 'С Новым годом!' : hud.stage ? `${hud.stage}/5 · ${TASKS[hud.stage - 1]}` : 'Новый год в Ташкенте'}</b>
+            <b>{hud.coop ? `Вместе: ${hud.coop}` : hud.job ? `Работа: ${hud.job}` : hud.stage === 6 ? 'С Новым годом!' : hud.stage ? `${hud.stage}/5 · ${TASKS[hud.stage - 1]}` : 'Новый год в Ташкенте'}</b>
             <span>{hud.hint}</span>
           </div>
         </div>
@@ -269,7 +287,7 @@ export default function World({ go }) {
       {!live && <div className="veil trip"><p>Загружаю Ташкент…</p></div>}
       {trip && <div className="veil trip"><p>{trip}</p><div className="bar"><i /></div></div>}
       {metro && <Metro from={metro} meta={meta} close={() => setMetro(null)} ride={ride} />}
-      {phone && <Phone game={game.current} hud={hud} close={() => setPhone(false)} />}
+      {phone && <Phone game={game.current} hud={hud} close={() => setPhone(false)} net={net} go={go} />}
       {bus && <BusBoard data={bus} close={() => setBus(null)} />}
       {map && <CityMap game={game.current} meta={meta} close={() => setMap(false)} ride={ride} />}
       {note && <div className="toast on" role="status">{note}</div>}
