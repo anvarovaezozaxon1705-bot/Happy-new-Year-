@@ -34,6 +34,7 @@ export function setState(patch) {
 }
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), getState)
 export const resetProgress = () => setState({ ...fresh(), sound: state.sound, friends: state.friends, me: state.me, cards: state.cards, started: true })
+export const resetWorld = () => setState({ world: fresh().world })
 
 export const PREDICTIONS_GOAL = 3
 export function sections(s) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Btn, Icon, SoundControl } from '../ui.jsx'
-import { getState, setState } from '../store.js'
+import { getState, resetWorld, setState } from '../store.js'
 import { sfx } from '../audio.js'
 import { Game, JOBS, sum } from '../city/game.js'
 import { CARS } from '../city/models.js'
@@ -97,13 +97,13 @@ function Together({ game, net, close, go }) {
     {!cur && COOP.map(t => <div className="offer" key={t.id}><div><strong>{done.includes(t.id) && '✓ '}{t.name}</strong><small>{t.text}</small><em>{t.win ? `победителю ${sum(t.win)}` : `каждому ${sum(t.pay)}`}</em></div><Btn kind="small" disabled={n < 2} onClick={() => { G.start(t.id); close() }}>Начать</Btn></div>)}
   </>
 }
-function Phone({ game, hud, close, net, go }) {
-  const [tab, setTab] = useState(net ? 'net' : 'job'), [, again] = useState(0), s = game.s, act = f => () => { f(); again(x => x + 1) }
+function Phone({ game, hud, close, net, go, restart }) {
+  const [ask, setAsk] = useState(false), [tab, setTab] = useState(net ? 'net' : 'job'), [, again] = useState(0), s = game.s, act = f => () => { f(); again(x => x + 1) }
   return (
     <div className="veil" onClick={e => e.target === e.currentTarget && close()}><div className="panel phone">
       <div className="phone-top"><span>{hud.clock}</span><b>{sum(s.money)}</b></div>
       <div className="seg" role="tablist">{[['net', 'Вместе'], ['job', 'Работа'], ['cars', 'Гараж'], ['help', 'Помощь']].map(([k, n]) => <button type="button" role="tab" aria-selected={tab === k} key={k} onClick={() => { sfx('click'); setTab(k) }}>{n}</button>)}</div>
-      <div className="phone-in">
+      <div className="phone-in" hidden={ask}>
         {tab === 'net' && <Together game={game} net={net} close={close} go={go} />}
         {tab === 'job' && <>
           {game.job && <div className="offer"><div><strong>Сейчас: {JOBS[game.job.type][0]}</strong><small>{game.job.text}</small></div><Btn kind="small ghost" onClick={act(() => game.quit())}>Отменить</Btn></div>}
@@ -119,7 +119,8 @@ function Phone({ game, hud, close, net, go }) {
           <li><b>Ходить:</b> джойстик слева или WASD. Бежать: кнопка «Бег» или Shift.</li><li><b>Смотреть вокруг:</b> веди пальцем или мышкой по экрану.</li><li><b>Машина:</b> джойстик вперёд — газ, назад — тормоз. На клавиатуре пробел — ручник, H — сигнал.</li><li><b>Действие:</b> жёлтая кнопка или E.</li><li><b>Вид из глаз:</b> кнопка «Вид» или V.</li><li><b>Автобус:</b> подойди к остановке и открой расписание.</li><li><b>Далеко:</b> метро, такси через карту или автобус.</li>
         </ul>}
       </div>
-      <Btn kind="ghost" sound="back" onClick={close}>Убрать телефон</Btn>
+      {ask ? <div className="again" role="alertdialog" aria-label="Начать Ташкент заново?"><p>Начать Ташкент заново? Деньги, машины и задания в городе обнулятся. Остальные игры не изменятся.</p><div className="row"><Btn kind="small" onClick={restart}>Да, заново</Btn><Btn kind="small ghost" sound="back" onClick={() => setAsk(false)}>Нет</Btn></div></div>
+        : <div className="row"><Btn kind="ghost" sound="back" onClick={close}>Убрать телефон</Btn><Btn kind="ghost" onClick={() => setAsk(true)}>Начать заново</Btn></div>}
     </div></div>
   )
 }
@@ -196,7 +197,13 @@ function Dialog({ d, close }) {
   )
 }
 
-export default function World({ go, net }) {
+// Новое прохождение: город собирается с нуля, поэтому экран создаётся заново
+export default function World(props) {
+  const [run, setRun] = useState(0)
+  return <City key={run} {...props} again={() => setRun(n => n + 1)} />
+}
+
+function City({ go, net, again }) {
   const cv = useRef(), mini = useRef(), game = useRef()
   const [font, setFont] = useState(false), [ready, setReady] = useState(false)
   const [hud, setHud] = useState(null), [dialog, setDialog] = useState(null), [memory, setMemory] = useState(null), [map, setMap] = useState(false), [finale, setFinale] = useState(false)
@@ -230,6 +237,8 @@ export default function World({ go, net }) {
   const modal = !live || dialog || memory !== null || map || finale || metro || trip || phone || bus
   useEffect(() => { game.current?.pause(!!modal) }, [modal])
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 3000); return () => clearTimeout(t) }, [note])
+  // Старая игра при выходе сохраняется сама, поэтому сначала отключаем ей сохранение
+  const restart = () => { game.current.on.save = () => {}; resetWorld(); again() }
   const ride = async (to, how) => {
     const g = game.current; if (g.net?.nocab) { setMap(false); setMetro(null); return setNote('Во время этого задания такси и метро не работают') } const price = how === 'Метро' ? 2000 : taxiFare(g, to)
     if (g.s.money < price) { setMap(false); setMetro(null); return setNote(`Не хватает денег: нужно ${sum(price)}. Работа есть в телефоне`) }
@@ -287,7 +296,7 @@ export default function World({ go, net }) {
       {!live && <div className="veil trip"><p>Загружаю Ташкент…</p></div>}
       {trip && <div className="veil trip"><p>{trip}</p><div className="bar"><i /></div></div>}
       {metro && <Metro from={metro} meta={meta} close={() => setMetro(null)} ride={ride} />}
-      {phone && <Phone game={game.current} hud={hud} close={() => setPhone(false)} net={net} go={go} />}
+      {phone && <Phone game={game.current} hud={hud} close={() => setPhone(false)} net={net} go={go} restart={restart} />}
       {bus && <BusBoard data={bus} close={() => setBus(null)} />}
       {map && <CityMap game={game.current} meta={meta} close={() => setMap(false)} ride={ride} />}
       {note && <div className="toast on" role="status">{note}</div>}
@@ -297,7 +306,7 @@ export default function World({ go, net }) {
           <p className="reward">Награда: 100 000 сум и полный дом друзей</p>
           <ul>{TASKS.map((t, i) => <li key={t} style={{ animationDelay: `${.4 + i * .25}s` }}><Icon n="check" size={20} />{t}</li>)}</ul>
           <blockquote>Город большой, а самые важные люди помещаются за одним столом.</blockquote>
-          <div className="row"><Btn onClick={() => { game.current.show = false; setFinale(false) }}>Гулять дальше</Btn><Btn kind="ghost" onClick={() => go('')}>В меню</Btn></div>
+          <div className="row"><Btn onClick={() => { game.current.show = false; setFinale(false) }}>Гулять дальше</Btn><Btn kind="ghost" onClick={restart}>Начать заново</Btn><Btn kind="ghost" onClick={() => go('')}>В меню</Btn></div>
         </div>
       )}
     </main>
