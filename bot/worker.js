@@ -1,0 +1,66 @@
+// Telegram-бот With friendS. Сайт с играми отдаётся как статика, сюда доходит только /bot/*.
+// Ключ бота лежит в секрете Cloudflare BOT_TOKEN, в коде и репозитории его нет.
+const BOT = 'With_friendS_games_bot'
+const SHARE = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}`)}&text=${encodeURIComponent('Заходи играть вместе: весь Ташкент, шашки и прогнозы на 2027')}`
+const HELLO = 'Привет! Это <b>With friendS</b> 🤝💚 Игры для своих.\n\n🏙 <b>Ташкент</b>: весь город с машиной, метро и новогодней миссией\n⚫️ <b>Шашки</b>: против компьютера или вдвоём на одном экране\n🔮 <b>Прогнозы</b>: что ждёт в 2027 году\n\nВыбирай, во что играем:'
+const COMMANDS = [['tashkent', 'Открыть Ташкент'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
+const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси.\n\nПрогресс сохраняется на твоём телефоне.'
+const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'] }
+
+async function api(env, method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  return r.json()
+}
+// Подпись, по которой узнаём, что запрос пришёл от Telegram
+async function sign(token) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`with-friends:${token}`))
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
+const play = (site, k) => [{ text: GAMES[k][0], web_app: { url: `${site}/?go=${GAMES[k][1]}` } }]
+
+export function answer(msg, site) {
+  const chat_id = msg.chat.id, cmd = /^\/(\w+)(?:@(\w+))?/.exec(msg.text || '')
+  // В группе отвечаем только на свои команды. Игры там Telegram открывать не даёт, поэтому зовём в личку.
+  if (msg.chat.type !== 'private') {
+    if (!cmd || (cmd[2] && cmd[2].toLowerCase() !== BOT.toLowerCase())) return null
+    if (!cmd[2] && !['tashkent', 'checkers', 'predictions', 'invite'].includes(cmd[1])) return null
+    return { chat_id, text: 'Кто играет? Жмите кнопку 🤝💚', reply_markup: { inline_keyboard: [[{ text: '🎮 Открыть With friendS', url: `https://t.me/${BOT}?start=group` }]] } }
+  }
+  const name = cmd?.[1]
+  if (GAMES[name]) return { chat_id, text: 'Поехали!', reply_markup: { inline_keyboard: [play(site, name)] } }
+  if (name === 'invite') return { chat_id, text: 'Кого зовём?', reply_markup: { inline_keyboard: [[{ text: '💚 Отправить другу', url: SHARE }]] } }
+  return {
+    chat_id, parse_mode: 'HTML', text: name === 'help' ? HELP : HELLO,
+    reply_markup: { inline_keyboard: [play(site, 'tashkent'), [...play(site, 'checkers'), ...play(site, 'predictions')], [{ text: '💚 Позвать друзей', url: SHARE }]] },
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    const { pathname, origin } = new URL(req.url)
+    const say = (t, status = 200) => new Response(t, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+    if (pathname === '/bot/hook' && req.method === 'POST') {
+      if (!env.BOT_TOKEN || req.headers.get('x-telegram-bot-api-secret-token') !== await sign(env.BOT_TOKEN)) return say('Нет доступа', 403)
+      const { message } = await req.json().catch(() => ({}))
+      const reply = message?.chat && answer(message, origin)
+      if (reply) { const r = await api(env, 'sendMessage', reply); if (!r.ok) console.error('sendMessage', r.error_code, r.description) }
+      return say('ok')
+    }
+    // Подключение: открыть один раз после добавления ключа. Повторять безопасно.
+    if (pathname === '/bot/setup') {
+      if (!env.BOT_TOKEN) return say('Ключ бота ещё не добавлен. Добавь секрет BOT_TOKEN в настройках Cloudflare и открой эту страницу снова.', 503)
+      const me = await api(env, 'getMe', {})
+      if (!me.ok) return say('Telegram не принял ключ. Проверь, что BOT_TOKEN скопирован целиком.', 502)
+      if (me.result.username !== BOT) return say('Этот ключ от другого бота. Ничего не изменено.', 409)
+      const all = await Promise.all([
+        api(env, 'setWebhook', { url: `${origin}/bot/hook`, secret_token: await sign(env.BOT_TOKEN), allowed_updates: ['message'] }),
+        api(env, 'setMyCommands', { commands: COMMANDS.map(([command, description]) => ({ command, description })) }),
+        api(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Играть', web_app: { url: `${origin}/` } } }),
+        api(env, 'setMyDescription', { description: 'Игры для своих 🤝💚 Весь Ташкент, шашки и прогнозы на 2027. Нажми «Старт».' }),
+      ])
+      const bad = all.find(r => !r.ok)
+      return bad ? say(`Telegram ответил ошибкой: ${bad.description}`, 502) : say('Готово! Бот работает: открой Telegram и нажми «Старт».')
+    }
+    return say('Не найдено', 404)
+  },
+}

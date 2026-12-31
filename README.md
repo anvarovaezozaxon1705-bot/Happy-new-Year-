@@ -19,6 +19,11 @@ npm run build   # готовый сайт в dist/
 - `src/content.js` — прогнозы и открытки города
 - `src/audio.js` — музыка и эффекты, синтезируются в браузере
 
+## Telegram-бот
+
+`bot/worker.js` работает в Cloudflare Workers вместе с сайтом. Ключ бота хранится только в секрете `BOT_TOKEN`.
+После добавления ключа нужно один раз открыть `/bot/setup`.
+
 ## Данные карты
 
 © участники OpenStreetMap, Overture Maps Foundation (ODbL).
