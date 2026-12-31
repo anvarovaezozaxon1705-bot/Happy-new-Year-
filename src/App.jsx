@@ -4,9 +4,15 @@ import { sfx, unlock } from './audio.js'
 import Home from './screens/Home.jsx'
 import World from './screens/World.jsx'
 import Checkers from './screens/Checkers.jsx'
+import Durak from './screens/Durak.jsx'
+import Uno from './screens/Uno.jsx'
+import Monopoly from './screens/Monopoly.jsx'
+import Mafia from './screens/Mafia.jsx'
+import Tictac from './screens/Tictac.jsx'
+import Ships from './screens/Ships.jsx'
 import Predictions from './screens/Predictions.jsx'
 
-const SCREENS = { world: World, checkers: Checkers, predictions: Predictions }
+const SCREENS = { world: World, durak: Durak, uno: Uno, monopoly: Monopoly, mafia: Mafia, tictac: Tictac, ships: Ships, checkers: Checkers, predictions: Predictions }
 const current = () => location.hash.slice(1)
 
 export default function App() {

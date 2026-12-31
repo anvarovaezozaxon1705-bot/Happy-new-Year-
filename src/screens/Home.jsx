@@ -7,6 +7,12 @@ let booted = false
 const LINES = ['INITIALIZING SYSTEM...', 'LOADING TASHKENT...', 'CALIBRATING HUMOR... 100%', 'CALLING FRIENDS... ONLINE']
 const CARDS = [
   ['world', 'Open World: Ташкент', 'Гуляй по настоящему городу в 3D: машина, автобусы, работа'],
+  ['durak', 'Дурак', 'Карты: подкидной, до 6 игроков'],
+  ['uno', 'Уно', 'Цвета, «+4» и крик «Уно!»'],
+  ['monopoly', 'Монополия', 'Скупи весь Ташкент: Чорсу, Бродвей, Tashkent City'],
+  ['mafia', 'Мафия', 'Компания от 5 человек, один телефон'],
+  ['ships', 'Морской бой', 'Против компьютера или друга'],
+  ['tictac', 'Крестики-нолики', 'Быстрая партия на минуту'],
   ['checkers', 'Checkers', 'Русские шашки: против ИИ или друга'],
   ['predictions', 'Predictions 2027', 'Точность не гарантируем'],
 ]

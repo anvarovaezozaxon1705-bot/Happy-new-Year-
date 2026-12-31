@@ -1,11 +1,11 @@
 // Telegram-бот With friendS. Сайт с играми отдаётся как статика, сюда доходит только /bot/*.
 // Ключ бота лежит в секрете Cloudflare BOT_TOKEN, в коде и репозитории его нет.
 const BOT = 'With_friendS_games_bot'
-const SHARE = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}`)}&text=${encodeURIComponent('Заходи играть вместе: весь Ташкент, шашки и прогнозы на 2027')}`
-const HELLO = 'Привет! Это <b>With friendS</b> 🤝💚 Игры для своих.\n\n🏙 <b>Ташкент</b>: весь город с машиной, метро и новогодней миссией\n⚫️ <b>Шашки</b>: против компьютера или вдвоём на одном экране\n🔮 <b>Прогнозы</b>: что ждёт в 2027 году\n\nВыбирай, во что играем:'
-const COMMANDS = [['tashkent', 'Открыть Ташкент'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
-const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси.\n\nПрогресс сохраняется на твоём телефоне.'
-const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'] }
+const SHARE = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}`)}&text=${encodeURIComponent('Заходи играть вместе: Ташкент в 3D, карты, монополия, уно и мафия')}`
+const HELLO = 'Привет! Это <b>With friendS</b> 🤝💚 Игры для своих.\n\n🏙 <b>Ташкент</b>: гуляй по настоящему городу в 3D, води машину, работай\n🃏 <b>Дурак</b> и 🌈 <b>Уно</b>: с компьютером или с друзьями\n🏠 <b>Монополия</b>: скупи весь Ташкент\n🕵️ <b>Мафия</b>: для компании от 5 человек\n🚢 <b>Морской бой</b>, ❌ <b>крестики-нолики</b>, ⚫️ <b>шашки</b>\n🔮 <b>Прогнозы</b>: что ждёт в 2027 году\n\nВыбирай, во что играем:'
+const COMMANDS = [['tashkent', 'Открыть Ташкент'], ['durak', 'Карты: дурак'], ['uno', 'Уно'], ['monopoly', 'Монополия по Ташкенту'], ['mafia', 'Мафия для компании'], ['ships', 'Морской бой'], ['tictac', 'Крестики-нолики'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
+const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси. Работа и гараж — в телефоне.\n\nВ карты, уно, монополию, мафию и морской бой с друзьями играют на одном телефоне, передавая его по кругу.\n\nПрогресс сохраняется на твоём телефоне.'
+const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], durak: ['🃏 Дурак', 'durak'], uno: ['🌈 Уно', 'uno'], monopoly: ['🏠 Монополия', 'monopoly'], mafia: ['🕵️ Мафия', 'mafia'], ships: ['🚢 Морской бой', 'ships'], tictac: ['❌ Крестики-нолики', 'tictac'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'] }
 
 async function api(env, method, body) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -23,7 +23,7 @@ export function answer(msg, site) {
   // В группе отвечаем только на свои команды. Игры там Telegram открывать не даёт, поэтому зовём в личку.
   if (msg.chat.type !== 'private') {
     if (!cmd || (cmd[2] && cmd[2].toLowerCase() !== BOT.toLowerCase())) return null
-    if (!cmd[2] && !['tashkent', 'checkers', 'predictions', 'invite'].includes(cmd[1])) return null
+    if (!cmd[2] && !GAMES[cmd[1]] && cmd[1] !== 'invite') return null
     return { chat_id, text: 'Кто играет? Жмите кнопку 🤝💚', reply_markup: { inline_keyboard: [[{ text: '🎮 Открыть With friendS', url: `https://t.me/${BOT}?start=group` }]] } }
   }
   const name = cmd?.[1]
@@ -31,7 +31,7 @@ export function answer(msg, site) {
   if (name === 'invite') return { chat_id, text: 'Кого зовём?', reply_markup: { inline_keyboard: [[{ text: '💚 Отправить другу', url: SHARE }]] } }
   return {
     chat_id, parse_mode: 'HTML', text: name === 'help' ? HELP : HELLO,
-    reply_markup: { inline_keyboard: [play(site, 'tashkent'), [...play(site, 'checkers'), ...play(site, 'predictions')], [{ text: '💚 Позвать друзей', url: SHARE }]] },
+    reply_markup: { inline_keyboard: [play(site, 'tashkent'), ...[['durak', 'uno'], ['monopoly', 'mafia'], ['ships', 'tictac'], ['checkers', 'predictions']].map(r => r.flatMap(k => play(site, k))), [{ text: '💚 Позвать друзей', url: SHARE }]] },
   }
 }
 
@@ -56,7 +56,7 @@ export default {
         api(env, 'setWebhook', { url: `${origin}/bot/hook`, secret_token: await sign(env.BOT_TOKEN), allowed_updates: ['message'] }),
         api(env, 'setMyCommands', { commands: COMMANDS.map(([command, description]) => ({ command, description })) }),
         api(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Играть', web_app: { url: `${origin}/` } } }),
-        api(env, 'setMyDescription', { description: 'Игры для своих 🤝💚 Весь Ташкент, шашки и прогнозы на 2027. Нажми «Старт».' }),
+        api(env, 'setMyDescription', { description: 'Игры для своих 🤝💚 Ташкент в 3D, карты, уно, мафия, морской бой и другие. Нажми «Старт».' }),
       ])
       const bad = all.find(r => !r.ok)
       return bad ? say(`Telegram ответил ошибкой: ${bad.description}`, 502) : say('Готово! Бот работает: открой Telegram и нажми «Старт».')
