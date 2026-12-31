@@ -1,12 +1,12 @@
 // Весь звук синтезируется на лету через Web Audio — ни одного чужого файла.
 import { getState, setState } from './store.js'
 
-let ctx, musicBus, sfxBus, timer, step = 0, nextAt = 0, noise, duck = 1
+let ctx, musicBus, sfxBus, timer, step = 0, nextAt = 0, noise
 
 const level = () => {
   if (!ctx) return
   const s = getState().sound
-  musicBus.gain.setTargetAtTime(s.muted ? 0 : s.music * 0.42 * duck, ctx.currentTime, 0.12)
+  musicBus.gain.setTargetAtTime(s.muted ? 0 : s.music * 0.42, ctx.currentTime, 0.12)
   sfxBus.gain.setTargetAtTime(s.muted ? 0 : s.sfx * 0.8, ctx.currentTime, 0.02)
 }
 
@@ -34,8 +34,6 @@ export function setSound(patch) {
   setState(s => ({ sound: { ...s.sound, ...patch } }))
   level()
 }
-export function duckMusic(on) { duck = on ? 0.12 : 1; level() }
-
 const hz = n => 440 * 2 ** ((n - 69) / 12)
 function tone(bus, type, freq, at, len, vol, { to, cutoff, attack = 0.005 } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain()
@@ -101,7 +99,6 @@ const SFX = {
   horn: () => { tone(sfxBus, 'square', 392, ctx.currentTime, 0.25, 0.07); tone(sfxBus, 'square', 494, ctx.currentTime, 0.25, 0.07) },
   bump: () => hiss(sfxBus, ctx.currentTime, 0.12, 0.35, 300, 'lowpass'),
   boom: () => { hiss(sfxBus, ctx.currentTime, 0.45, 0.25, 500, 'lowpass'); hiss(sfxBus, ctx.currentTime + 0.1, 0.35, 0.05, 5000) },
-  paper: () => hiss(sfxBus, ctx.currentTime, 0.3, 0.15, 3000, 'bandpass'),
 }
 export function sfx(name) {
   if (ctx?.state === 'running' && !getState().sound.muted) SFX[name]()

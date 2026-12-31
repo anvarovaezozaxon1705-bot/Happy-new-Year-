@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Btn, Icon, SoundControl } from '../ui.jsx'
-import { comic, loadImage, useGift } from '../gift.js'
 import { getState, setState } from '../store.js'
 import { sfx } from '../audio.js'
 import { Game } from '../world/engine.js'
 import { loadCity } from '../world/city.js'
 import { LANDMARKS, MEMORIES } from '../world/map.js'
 import { SECRETS, TASKS } from '../world/quests.js'
-import { MEMORY_TEXT } from '../content.js'
+import { POSTCARDS } from '../content.js'
 
 const TIPS = [
-  'Совет: побочные квесты не дают опыта. Только истории.',
+  'Совет: опаздывать на встречу в Ташкенте — это традиция.',
   'Совет: по замёрзшему Анхору можно кататься.',
   'Совет: синяя машина у сквера — твоя.',
   'Совет: ткни в любую точку карты, и такси довезёт.',
   'Совет: кот с Чорсу знает больше, чем говорит.',
 ]
+const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src })
 const wait = ms => new Promise(r => setTimeout(r, ms))
 
 // Весь Ташкент: прокрутка, масштаб, точка назначения
@@ -67,13 +67,12 @@ function Metro({ from, meta, close, ride }) {
   )
 }
 
-function Loader({ pics, done }) {
+function Loader({ done }) {
   const ref = useRef(), [tip] = useState(() => TIPS[Math.random() * TIPS.length | 0]), [v, setV] = useState(0)
   useEffect(() => {
-    // Коллаж в духе загрузочных экранов: фото превращаются в комикс-панели.
     const cv = ref.current, tall = innerHeight > innerWidth, w = tall ? 720 : 1280, h = tall ? 1280 : 720
     cv.width = w; cv.height = h
-    const g = cv.getContext('2d'), n = tall ? 3 : 4, all = [pics.face, ...pics.photos].filter(Boolean)
+    const g = cv.getContext('2d'), n = tall ? 3 : 4
     const tint = ['#1d4fd8', '#6a2be0', '#0f8fd0', '#3a1f86']
     g.fillStyle = '#fff'; g.fillRect(0, 0, w, h)
     for (let i = 0; i < n; i++) {
@@ -85,11 +84,8 @@ function Loader({ pics, done }) {
       const box = tall ? [0, a * h - 50, w, h / n + 100] : [a * w - 50, 0, w / n + 100, h]
       const sky = g.createLinearGradient(0, box[1], 0, box[1] + box[3]); sky.addColorStop(0, tint[i]); sky.addColorStop(1, '#0a0d2c')
       g.fillStyle = sky; g.fillRect(...box)
-      if (all.length) g.drawImage(comic(all[i % all.length], Math.round(box[2]), Math.round(box[3])), box[0], box[1])
-      else {
-        g.fillStyle = '#ffffff22'
-        for (let q = 0; q < 9; q++) { const bw = box[2] / 9, bh = box[3] * (.2 + ((q * 37 + i * 53) % 60) / 100); g.fillRect(box[0] + q * bw, box[1] + box[3] - bh, bw - 5, bh) }
-      }
+      g.fillStyle = '#ffffff22'
+      for (let q = 0; q < 9; q++) { const bw = box[2] / 9, bh = box[3] * (.2 + ((q * 37 + i * 53) % 60) / 100); g.fillRect(box[0] + q * bw, box[1] + box[3] - bh, bw - 5, bh) }
       g.restore()
     }
     const t = setInterval(() => setV(x => x + 3), 75)
@@ -99,7 +95,7 @@ function Loader({ pics, done }) {
   return (
     <main className="loader">
       <canvas ref={ref} role="img" aria-label="Загрузочный экран города" />
-      <div className="loader-t"><b>TASHKENT</b><span>TIMUR EDITION</span></div>
+      <div className="loader-t"><b>TASHKENT</b><span>WITH FRIENDS</span></div>
       <div className="loader-b"><small>Карта: © участники OpenStreetMap, Overture Maps Foundation</small><p>{tip}</p><div className="bar"><i style={{ width: `${Math.min(100, v)}%` }} /></div></div>
     </main>
   )
@@ -138,22 +134,20 @@ function Dialog({ d, close }) {
 }
 
 export default function World({ go }) {
-  const gift = useGift(), cv = useRef(), mini = useRef(), game = useRef()
-  const [pics, setPics] = useState(null), [ready, setReady] = useState(false)
+  const cv = useRef(), mini = useRef(), game = useRef()
+  const [font, setFont] = useState(false), [ready, setReady] = useState(false)
   const [hud, setHud] = useState(null), [dialog, setDialog] = useState(null), [memory, setMemory] = useState(null), [map, setMap] = useState(false), [finale, setFinale] = useState(false)
   const [meta, setMeta] = useState(null), [fail, setFail] = useState(false), [metro, setMetro] = useState(null), [trip, setTrip] = useState(''), [note, setNote] = useState(''), [live, setLive] = useState(false), over = useRef()
 
   useEffect(() => {
     loadCity().then(setMeta).catch(() => setFail(true))
     loadImage('./map/city.webp').then(i => { over.current = i }).catch(() => {})
-    const get = s => (s ? loadImage(s).catch(() => null) : null)
-    Promise.all([get(gift.timur), ...gift.photos.map(p => get(p.src)), document.fonts.load('20px "Russo One"', 'Тимур A').catch(() => 0)])
-      .then(([face, ...rest]) => setPics({ face, photos: rest.slice(0, -1).filter(Boolean) }))
+    document.fonts.load('20px "Russo One"', 'Ташкент A').catch(() => 0).then(() => setFont(true))
   }, [])
   useEffect(() => {
     if (!ready) return
     const g = game.current = new Game(cv.current, {
-      save: getState().world, face: pics.face, photos: pics.photos, meta,
+      save: getState().world, meta,
       on: {
         save: world => setState({ world }), hud: setHud,
         dialog: (who, lines, then) => { sfx('talk'); g.pause(true); setDialog({ who, lines, then, id: Math.random() }) },
@@ -185,9 +179,8 @@ export default function World({ go }) {
   }, [dialog, memory, finale, metro, trip, live])
 
   if (fail) return <div className="wait"><div><p>Карта города не загрузилась. Проверь интернет.</p><Btn onClick={() => location.reload()}>Попробовать ещё раз</Btn></div></div>
-  if (!pics || !meta) return <div className="wait">LOADING…</div>
-  if (!ready) return <Loader pics={pics} done={() => setReady(true)} />
-  const photo = memory !== null && gift.photos[memory]
+  if (!font || !meta) return <div className="wait">LOADING…</div>
+  if (!ready) return <Loader done={() => setReady(true)} />
   return (
     <main className="world">
       <canvas ref={cv} aria-label="Город. Управление: WASD или стрелки, действие — E" />
@@ -195,7 +188,7 @@ export default function World({ go }) {
         <div className="hud-l">
           <button type="button" className="round" aria-label="В меню" onClick={() => { sfx('back'); go('') }}><Icon n="back" /></button>
           <div className="quest">
-            <b>{hud.stage === 6 ? 'FAMILY HAPPINESS' : hud.stage ? `${hud.stage}/5 · ${TASKS[hud.stage - 1]}` : 'PERSONAL LIFE UPDATE'}</b>
+            <b>{hud.stage === 6 ? 'С Новым годом!' : hud.stage ? `${hud.stage}/5 · ${TASKS[hud.stage - 1]}` : 'Новый год в Ташкенте'}</b>
             <span>{hud.hint}</span>
           </div>
         </div>
@@ -204,18 +197,15 @@ export default function World({ go }) {
           <button type="button" className="mini" aria-label="Открыть карту города" onClick={() => { if (live) { sfx('click'); setMap(true) } }}><canvas ref={mini} width="224" height="176" /></button>
           <small>{hud.speed !== null && <b>{hud.speed} км/ч<br /></b>}{hud.place}</small>
         </div>
-        <div className="counts"><span>Задания {Math.max(0, hud.stage - 1)}/5</span><span>Память {hud.memories}/{MEMORIES.length}</span><span>Секреты {hud.secrets}/{SECRETS.length}</span></div>
+        <div className="counts"><span>Задания {Math.max(0, hud.stage - 1)}/5</span><span>Открытки {hud.memories}/{MEMORIES.length}</span><span>Секреты {hud.secrets}/{SECRETS.length}</span></div>
         {!modal && <Joystick set={v => { game.current.stick = v }} />}
         {!modal && <button type="button" className={`act ${hud.act ? 'on' : ''}`} disabled={!hud.act} onPointerDown={e => { e.preventDefault(); game.current.act() }}><kbd>E</kbd>{hud.act || 'Действие'}</button>}
       </>}
       {dialog && <Dialog key={dialog.id} d={dialog} close={() => { setDialog(null); dialog.then?.() }} />}
       {memory !== null && (
         <div className="veil" onClick={() => setMemory(null)}>
-          <figure className={`polaroid ${photo ? '' : 'text'}`}>
-            {photo && <img src={photo.src} alt={photo.caption || 'Наше фото'} />}
-            <figcaption>{photo?.caption || MEMORY_TEXT[memory]}</figcaption>
-          </figure>
-          <Btn autoFocus>Сохранить в сердце</Btn>
+          <figure className="polaroid text"><h2>{POSTCARDS[memory][0]}</h2><figcaption>{POSTCARDS[memory][1]}</figcaption></figure>
+          <Btn autoFocus>Забрать открытку</Btn>
         </div>
       )}
       {!live && <div className="veil trip"><p>Загружаю Ташкент…</p></div>}
@@ -226,10 +216,9 @@ export default function World({ go }) {
       {finale && (
         <div className="veil passed">
           <h2>MISSION PASSED</h2>
-          <p className="reward">Награда: FAMILY HAPPINESS</p>
+          <p className="reward">Награда: полный дом друзей</p>
           <ul>{TASKS.map((t, i) => <li key={t} style={{ animationDelay: `${.4 + i * .25}s` }}><Icon n="check" size={20} />{t}</li>)}</ul>
-          <blockquote>Тимур, хватит проходить побочные квесты. Пора сосредоточиться на основной сюжетной линии.</blockquote>
-          <p className="dlc">DLC «Холостяцкая жизнь» завершено.</p>
+          <blockquote>Город большой, а самые важные люди помещаются за одним столом.</blockquote>
           <div className="row"><Btn onClick={() => { game.current.show = false; setFinale(false) }}>Гулять дальше</Btn><Btn kind="ghost" onClick={() => go('')}>В меню</Btn></div>
         </div>
       )}

@@ -1,14 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'timur.exe/v3'
+const KEY = 'with-friends/v1'
 const fresh = () => ({
   started: false,
   sound: { muted: false, music: 0.5, sfx: 0.7 },
   world: { stage: 0, items: [], memories: [], secrets: [], pos: null, car: null },
   checkers: { played: 0, won: 0 },
-  awards: [],
   predictions: 0,
-  letter: false,
   hacker: false,
 })
 
@@ -38,9 +36,7 @@ export function sections(s) {
   return {
     world: Math.min(1, s.world.stage / 6),
     checkers: s.checkers.played ? 1 : 0,
-    awards: s.awards.length / 6,
     predictions: Math.min(1, s.predictions / PREDICTIONS_GOAL),
-    letter: s.letter ? 1 : 0,
   }
 }
 export const progress = s => {

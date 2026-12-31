@@ -1,6 +1,4 @@
 // Спрайты города: люди, машины, ёлки, предметы. Всё рисуется кодом.
-import { cover } from '../gift.js'
-
 export const TAU = Math.PI * 2
 export const FONT = '"Russo One", sans-serif'
 const glowCache = {}
@@ -28,7 +26,7 @@ export class Art {
     if (k === 'cup') { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-11, -12); g.lineTo(11, -12); g.lineTo(8, 15); g.lineTo(-8, 15); g.fill(); g.fillStyle = '#a5622f'; g.fillRect(-10, -4, 20, 9); g.fillStyle = '#58301a'; g.fillRect(-13, -16, 26, 5) }
     if (k === 'bear') { c(-9, -11, 6, '#b9793f'); c(9, -11, 6, '#b9793f'); c(0, 0, 14, '#cf8f50'); c(0, 5, 6, '#f1cfa0'); c(-5, -3, 2, '#221'); c(5, -3, 2, '#221'); c(0, 3, 2, '#221') }
     if (k === 'heart') { c(-7, -5, 9, '#ffc93d'); c(7, -5, 9, '#ffc93d'); g.beginPath(); g.moveTo(-15, 0); g.lineTo(15, 0); g.lineTo(0, 17); g.fill() }
-    if (k === 'brick') { for (const [x, y] of [[-17, 2], [1, 2], [-8, -9]]) { g.fillStyle = '#ff8f5a'; g.fillRect(x, y, 16, 9); g.fillStyle = '#ffc2a0'; g.fillRect(x, y, 16, 2) } }
+    if (k === 'box') { g.fillStyle = '#ff4f7b'; g.fillRect(-14, -8, 28, 22); g.fillStyle = '#ff7d9f'; g.fillRect(-16, -13, 32, 8); g.fillStyle = '#ffe27a'; g.fillRect(-3, -13, 6, 27); c(-6, -17, 5, '#ffe27a'); c(6, -17, 5, '#ffe27a') }
   }
   secretArt(id) {
     const { g } = this, c = (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill() }
@@ -52,12 +50,7 @@ export class Art {
     g.fillStyle = '#f0c3a0'; g.beginPath(); g.arc(4, 0, 7.5, 0, TAU); g.fill()
     if (n.hat) { g.fillStyle = '#fff'; g.beginPath(); g.arc(6, 0, 7, -1.5, 1.5); g.fill(); g.beginPath(); g.arc(-11, 0, 5, 0, TAU); g.fill() }
     g.restore()
-    // У Тимура вместо лица — фото, всегда ровно, в неоновом кольце.
-    if (n.me && this.face) {
-      const r = 21, y = n.y - 8 + Math.abs(s) * .25
-      g.save(); g.beginPath(); g.arc(n.x, y, r, 0, TAU); g.clip(); cover(g, this.face, n.x - r, y - r, r * 2, r * 2); g.restore()
-      g.strokeStyle = '#2fb4ff'; g.lineWidth = 3; g.beginPath(); g.arc(n.x, y, r, 0, TAU); g.stroke()
-    } else if (n.me) { g.strokeStyle = '#2fb4ff'; g.lineWidth = 2.5; g.beginPath(); g.arc(n.x, n.y, 23, 0, TAU); g.stroke() }
+    if (n.me) { g.strokeStyle = '#2fb4ff'; g.lineWidth = 2.5; g.beginPath(); g.arc(n.x, n.y, 23, 0, TAU); g.stroke() }
   }
   vehicle(c, on) {
     const { g } = this
@@ -71,10 +64,6 @@ export class Art {
     g.fillStyle = '#fff6cf'; g.fillRect(34, -15, 4, 8); g.fillRect(34, 7, 4, 8)
     g.fillStyle = '#ff3355'; g.fillRect(-38, -15, 4, 8); g.fillRect(-38, 7, 4, 8)
     g.restore()
-    if (c === this.car && this.driving && this.face) {
-      g.save(); g.beginPath(); g.arc(c.x, c.y, 15, 0, TAU); g.clip(); cover(g, this.face, c.x - 15, c.y - 15, 30, 30); g.restore()
-      g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 15, 0, TAU); g.stroke()
-    }
   }
   fir(t, big) {
     const { g, view: v } = this, R = big > 1 ? 105 : t.s, layers = big > 1 ? 7 : 4, high = big > 1 ? .34 : .13

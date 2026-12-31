@@ -24,7 +24,7 @@ export default function Predictions({ go }) {
       <Skyline city={false} />
       <Top title="Predictions 2027" sub="Источник: хрустальный шар, версия 20.27" go={go} />
       <div className="orb-wrap">
-        <div className="orb" key={now?.n || 0}><div aria-live="polite">{now ? <><b>{now.c}</b><p>{now.t}</p></> : <p>Шар прогрелся. Спрашивай, Тимур. Только коротко.</p>}</div></div>
+        <div className="orb" key={now?.n || 0}><div aria-live="polite">{now ? <><b>{now.c}</b><p>{now.t}</p></> : <p>Шар прогрелся. Спрашивай, только коротко.</p>}</div></div>
         <div className="stand" />
       </div>
       <Btn kind="big" sound="talk" onClick={() => draw(cat)}>RANDOM PREDICTION</Btn>

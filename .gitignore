@@ -1,5 +1,3 @@
 node_modules
 dist
 .netlify
-# Личные фото, письмо и голос: репозиторий публичный, не коммитим
-public/gift.json

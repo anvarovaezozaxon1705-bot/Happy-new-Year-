@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Btn, Top } from '../ui.jsx'
 import { applyMove, BLACK, gameResult, initialBoard, legalMoves, positionKey, WHITE } from '../checkers/engine.js'
 import { bestMove } from '../checkers/ai.js'
-import { useGift } from '../gift.js'
 import { setState } from '../store.js'
 import { sfx } from '../audio.js'
 
@@ -37,7 +36,7 @@ export default function Checkers({ go }) {
 }
 
 function Play({ mode, level, go, exit }) {
-  const gift = useGift(), [g, setG] = useState(start), [path, setPath] = useState([]), [anim, setAnim] = useState(null), [think, setThink] = useState(false)
+  const [g, setG] = useState(start), [path, setPath] = useState([]), [anim, setAnim] = useState(null), [think, setThink] = useState(false)
   const worker = useRef(), job = useRef(0), counted = useRef(false), timers = useRef([])
   const moves = useMemo(() => legalMoves(g.board, g.side), [g])
   const result = useMemo(() => gameResult(g.board, g.side, g.history, g.quiet), [g])
@@ -103,7 +102,7 @@ function Play({ mode, level, go, exit }) {
   }
   const pieces = g.ids.map((id, i) => ({ id, i, p: g.board[i] })).filter(x => x.id).sort((a, b) => a.id - b.id)
   const count = s => g.board.filter(p => p * s > 0).length
-  const name = s => (mode === 'ai' ? (s === WHITE ? 'Тимур' : `ИИ · ${LEVEL[level].toLowerCase()}`) : s === WHITE ? 'Синие' : 'Фиолетовые')
+  const name = s => (mode === 'ai' ? (s === WHITE ? 'Ты' : `ИИ · ${LEVEL[level].toLowerCase()}`) : s === WHITE ? 'Синие' : 'Фиолетовые')
   const status = result ? '' : think ? 'Компьютер думает…' : moves[0]?.caps.length && human ? `Ходят: ${name(g.side)}. Нужно бить` : `Ходят: ${name(g.side)}`
   const cell = i => 'abcdefgh'[i & 7] + (8 - (i >> 3))
   return (
@@ -123,13 +122,13 @@ function Play({ mode, level, go, exit }) {
               className={`dark ${targets.has(i) ? 'target' : ''} ${path.includes(i) ? 'sel' : ''} ${movable.has(i) && !path.length ? 'can' : ''} ${g.last?.includes(i) ? 'last' : ''}`} />
           })}
           {pieces.map(({ id, i, p }) => {
-            const at = anim?.from === i ? anim.at : path.length > 1 && path[0] === i ? path.at(-1) : i, king = Math.abs(p) === 2, face = king && p > 0 && gift.timur
+            const at = anim?.from === i ? anim.at : path.length > 1 && path[0] === i ? path.at(-1) : i, king = Math.abs(p) === 2
             return <i key={id} className={`piece ${p > 0 ? 'w' : 'b'} ${king ? 'king' : ''} ${anim?.gone.includes(i) ? 'gone' : ''} ${path[0] === i ? 'up' : ''}`} style={{ transform: `translate(${(at & 7) * 100}%, ${(at >> 3) * 100}%)` }}>
-              <u style={face ? { backgroundImage: `url(${face})` } : undefined}>{king && <svg viewBox="0 0 24 24"><path d="M4 18h16l1-11-5 4-4-6-4 6-5-4z" /></svg>}</u></i>
+              <u>{king && <svg viewBox="0 0 24 24"><path d="M4 18h16l1-11-5 4-4-6-4 6-5-4z" /></svg>}</u></i>
           })}
           {result && (
             <div className="result">
-              <h2>{result.winner === 0 ? 'Ничья' : mode === 'ai' ? (result.winner === WHITE ? 'Тимур победил!' : 'Победил компьютер') : `Победили ${name(result.winner).toLowerCase()}`}</h2>
+              <h2>{result.winner === 0 ? 'Ничья' : mode === 'ai' ? (result.winner === WHITE ? 'Победа за тобой!' : 'Победил компьютер') : `Победили ${name(result.winner).toLowerCase()}`}</h2>
               <p>{REASON[result.reason]}</p><Btn onClick={restart}>Сыграть ещё</Btn>
             </div>
           )}

@@ -1,5 +1,4 @@
 import { sfx } from '../audio.js'
-import { cover } from '../gift.js'
 import { Art, FONT, TAU } from './art.js'
 import { City, U, inPoly, onSeg } from './city.js'
 import { MEMORIES } from './map.js'
@@ -14,17 +13,17 @@ const CARS = ['#ff4f7b', '#ffd35c', '#8c6bff', '#3fe0d0', '#f2f5ff', '#ff8a3d', 
 
 export class Game extends Art {
   // save — прогресс мира; on — { save, hud, dialog, memory, metro, finale, travel }
-  constructor(canvas, { save, face, photos, meta, on }) {
+  constructor(canvas, { save, meta, on }) {
     super()
     this.cv = canvas; this.g = canvas.getContext('2d')
-    this.s = structuredClone(save); this.face = face; this.photos = photos; this.on = on; this.meta = meta
+    this.s = structuredClone(save); this.on = on; this.meta = meta
     const at = o => ({ ...o, x: meta.spots[o.at].x + (o.dx || 0) * U, y: meta.spots[o.at].y + (o.dy || 0) * U })
     this.npcs = NPCS.map(at); this.secrets = SECRETS.map(at); this.HER = at(HER); this.LOT = at(LOT)
     this.collect = Object.fromEntries(Object.entries(COLLECT).map(([k, v]) => [k, v.map(at)]))
     this.mem = MEMORIES.map(([k, dx, dy]) => at({ at: k, dx, dy }))
     this.TREE = { x: meta.spots.square.x, y: meta.spots.square.y, r: 44 }
     const hx = this.LOT.x, hy = this.LOT.y - 26 * U, w = 13 * U, h = 10 * U
-    this.HOME = { p: new Float32Array([hx - w, hy - h, hx + w, hy - h, hx + w, hy + h, hx - w, hy + h]), x0: hx - w, y0: hy - h, x1: hx + w, y1: hy + h, cx: hx, cy: hy, f: 3, z: .13, turn: 1, area: 4 * w * h, c: '#5a2a50', neon: '#ffd27a', name: 'ДОМ', h: 3 }
+    this.HOME = { p: new Float32Array([hx - w, hy - h, hx + w, hy - h, hx + w, hy + h, hx - w, hy + h]), x0: hx - w, y0: hy - h, x1: hx + w, y1: hy + h, cx: hx, cy: hy, f: 3, z: .13, turn: 1, area: 4 * w * h, c: '#5a2a50', neon: '#ffd27a', name: 'ШТАБ', h: 3 }
     this.city = new City(meta); this.city.hide.push(this.HOME)
     const start = meta.spots.santa
     this.p = { x: start.x + 6 * U, y: start.y + 14 * U, a: -Math.PI / 2, walk: 0, vx: 0, vy: 0, ...(save.pos || {}) }
@@ -237,11 +236,11 @@ export class Game extends Art {
     const { stage } = this.s, set = this.collect[stage], n = set?.filter(q => this.s.items.includes(q.id)).length, full = set && n === set.length
     return [
       'Поговори с Дедом Морозом у ёлки на сквере',
-      'Она ждёт в Национальном парке, у озера',
-      full ? 'Отнеси подарки ей в Национальный парк' : `Цветы с Алайского, кофе с Бродвея, игрушка из Magic City: ${n} из 3`,
-      `Закрой побочные линии: ${n} из 3`,
-      full ? 'Отвези всё на участок у Центрального парка' : `Собери основу отношений: ${n} из 4`,
-      'Прогуляйтесь вместе к ёлке на сквере Амира Темура',
+      'Мадина ждёт в Национальном парке, у озера',
+      full ? 'Отнеси подарки Мадине в Национальный парк' : `Цветы с Алайского, кофе с Бродвея, игрушка из Magic City: ${n} из 3`,
+      `Позови друзей: ${n} из 3`,
+      full ? 'Отвези всё к Центральному парку' : `Собери всё для праздника: ${n} из 4`,
+      'Отправляйтесь вместе к ёлке на сквере Амира Темура',
       'Миссия пройдена. Весь Ташкент твой: ищи секреты',
     ][stage]
   }
@@ -252,7 +251,7 @@ export class Game extends Art {
     for (const n of this.npcs) add(n, 'Поговорить', () => this.chat(n))
     if (stage !== 5) add(this.her, 'Поговорить', () => this.chatHer())
     for (const q of this.collect[stage] || []) if (!items.includes(q.id)) add(q, q.label, () => this.take(q), 66)
-    if (stage === 4 && this.collect[4].every(q => items.includes(q.id))) add(this.LOT, 'Построить', () => this.build(), 100)
+    if (stage === 4 && this.collect[4].every(q => items.includes(q.id))) add(this.LOT, 'Украсить', () => this.build(), 100)
     for (const s of this.secrets) add(s, s.label, () => this.secret(s))
     for (const m of this.meta.metro) add(m, 'Спуститься в метро', () => this.on.metro(m), 62)
     add(this.car, 'Сесть в машину', () => { this.driving = true; this.car.a ||= 0; sfx('car') }, 54)
@@ -268,24 +267,24 @@ export class Game extends Art {
   setStage(n) { this.s.stage = n; sfx('win'); this.store(); this.hud() }
   chat(n) {
     if (n.id === 'santa' && this.s.stage === 0)
-      return this.on.dialog(n.name, ['Тимур! Наконец-то. Ташкент обновился до версии 2026, а твоя личная жизнь всё ещё в бета-тесте.', 'Держи главную миссию: PERSONAL LIFE UPDATE. Пять заданий, одна награда.', 'Начни с Национального парка, там у озера стоит Она. Твоя синяя машина рядом, а метро вон там. И умоляю, не начинай с философии.'], () => this.setStage(1))
+      return this.on.dialog(n.name, ['Наконец-то! Новый год на носу, а твои друзья по всему Ташкенту разбежались.', 'Держи миссию: собери всех вместе у этой ёлки. Пять заданий, одна награда.', 'Начни с Национального парка, там у озера ждёт Мадина. Синяя машина рядом твоя, а метро вон там.'], () => this.setStage(1))
     const i = this.talk[n.id] || 0
     this.talk[n.id] = (i + 1) % n.lines.length
     this.on.dialog(n.name, n.lines[i])
   }
   chatHer() {
-    const { stage, items } = this.s, her = 'Она'
+    const { stage, items } = this.s, her = 'Мадина'
     if (stage === 0) return this.on.dialog(her, ['Привет! Кажется, сначала с тобой хотел поговорить Дед Мороз. Он у ёлки на сквере.'])
-    if (stage === 1) return this.on.dialog(her, ['Привет. Ты уже пять минут стоишь и что-то обдумываешь.', 'Давай без предисловий. Цветы, кофе и что-нибудь плюшевое — и я поверю, что ты умеешь завершать квесты.'], () => this.setStage(2))
-    if (stage === 2 && this.collect[2].every(q => items.includes(q.id))) return this.on.dialog(her, ['Цветы, кофе и… медведь? С сорок седьмой попытки? Это самое романтичное, что я слышала.', 'Только у тебя на карте ещё три жёлтых сердечка. Разберись с ними, пожалуйста. По-хорошему.'], () => this.setStage(3))
-    this.on.dialog(her, [{ 2: 'Цветы на Алайском базаре, кофе на Бродвее, игрушка в Magic City. Я записала, чтобы ты не отложил.', 3: 'Сначала закрой параллельные линии. Я подожду, у меня кофе.', 4: 'Доверие, юмор, забота, время. Потом на участок у Центрального парка.' }[stage] ?? 'Хороший у нас город. И линия одна.'])
+    if (stage === 1) return this.on.dialog(her, ['Привет! Я уже начала думать, что праздник отменили.', 'Нужны подарки: цветы, кофе на всех и что-нибудь плюшевое. Справишься?'], () => this.setStage(2))
+    if (stage === 2 && this.collect[2].every(q => items.includes(q.id))) return this.on.dialog(her, ['Цветы, кофе и… медведь? С сорок седьмой попытки? Герой.', 'Теперь зови наших: Санжар у цирка, Диля в Tashkent City, Бек на Анхоре.'], () => this.setStage(3))
+    this.on.dialog(her, [{ 2: 'Цветы на Алайском базаре, кофе на Бродвее, игрушка в Magic City. Я записала, чтобы ты не отложил.', 3: 'Санжар у цирка, Диля в Tashkent City, Бек на Анхоре. Я подожду, у меня кофе.', 4: 'Гирлянда, торт, самса, мандарины. Потом всё к Центральному парку.' }[stage] ?? 'Хороший у нас город. И компания хорошая.'])
   }
   take(q) {
     const done = () => {
       this.s.items = [...this.s.items, q.id]; sfx('pickup')
       if (this.s.stage === 3 && this.collect[3].every(x => this.s.items.includes(x.id))) {
         this.setStage(4)
-        this.on.dialog('Система', ['Параллельные сюжетные линии остановлены. Процессору сразу стало легче.', 'Следующее задание: построить крепкие отношения. Материалы уже на карте.'])
+        this.on.dialog('Чат With friendS', ['Все в сборе! Санжар даже вышел из дома.', 'Осталось подготовить праздник: гирлянда, торт, самса и мандарины. Точки на карте.'])
       }
       this.store(); this.hud()
     }
@@ -295,7 +294,7 @@ export class Game extends Art {
     this.setStage(5); this.shake = .4
     this.her = { x: this.LOT.x + 40, y: this.LOT.y + 20, a: 0 }
     this.unstick(this.p, 11)
-    this.on.dialog('Она', ['Доверие, юмор, забота и время. Смотри-ка, стоит. И даже не по инструкции.', 'Пойдём к ёлке на сквере? Просто прокатимся. Вместе.'])
+    this.on.dialog('Мадина', ['Смотри, как красиво вышло. Это теперь наш штаб.', 'Поехали к ёлке на сквере, все уже там!'])
   }
   finale() {
     this.s.stage = 6; this.store(); this.show = true; sfx('win'); this.hud()
@@ -337,7 +336,7 @@ export class Game extends Art {
     const near = this.city.buckets(v.x - 60, v.y - 60, v.x + vw + 60, v.y + vh + 60)
     this.ground(near); this.marks()
     const actors = this.npcs.map(n => ({ ...n, a: Math.atan2(p.y - n.y, p.x - n.x) }))
-    if (!(this.s.stage === 5 && this.driving)) actors.push({ ...this.her, c: '#ff5fb0', hair: '#5a2b1d', girl: true, name: 'Она', a: this.her.a ?? Math.PI / 2 })
+    if (!(this.s.stage === 5 && this.driving)) actors.push({ ...this.her, c: '#ff5fb0', hair: '#5a2b1d', girl: true, name: 'Мадина', a: this.her.a ?? Math.PI / 2 })
     for (const n of actors) if (this.seen(n.x, n.y)) this.person(n)
     this.vehicle(this.car, this.driving)
     for (const c of this.traffic) if (c.px !== undefined && this.seen(c.px, c.py)) this.vehicle({ ...c, x: c.px, y: c.py }, true)
@@ -385,7 +384,7 @@ export class Game extends Art {
     if (this.s.stage < 5 && this.seen(this.HOME.cx, this.HOME.cy, 160)) {
       const h = this.HOME
       g.setLineDash([14, 10]); g.strokeStyle = '#ffd27a'; g.lineWidth = 4; g.strokeRect(h.x0, h.y0, h.x1 - h.x0, h.y1 - h.y0); g.setLineDash([])
-      g.fillStyle = '#ffd27a'; g.font = `15px ${FONT}`; g.textAlign = 'center'; g.fillText('УЧАСТОК', h.cx, h.cy - 5); g.fillText('ПОД СЧАСТЬЕ', h.cx, h.cy + 15)
+      g.fillStyle = '#ffd27a'; g.font = `15px ${FONT}`; g.textAlign = 'center'; g.fillText('МЕСТО ДЛЯ', h.cx, h.cy - 5); g.fillText('ПРАЗДНИКА', h.cx, h.cy + 15)
     }
   }
   marks() {
@@ -467,18 +466,15 @@ export class Game extends Art {
       if (Math.sin(this.t * 4) > 0) this.light(v.cx + (b.cx - v.cx) * (k + 1.15), v.cy + (b.cy - v.cy) * (k + 1.15), 90, '#ff3355', 1)
     }
   }
-  // Экран с фото на крыше
+  // Экран на крыше
   screen(b, x, y, s) {
-    const { g } = this, h = s * .72, x0 = x - s / 2, y0 = y - h / 2, pic = this.photos[b.photo % Math.max(1, this.photos.length)]
+    const { g } = this, h = s * .72, x0 = x - s / 2, y0 = y - h / 2
     this.light(x, y, s, '#2f7bff', .6)
     g.fillStyle = '#05081a'; g.fillRect(x0 - 5, y0 - 5, s + 10, h + 10)
-    if (pic) { cover(g, pic, x0, y0, s, h); g.fillStyle = '#04061222'; for (let q = y0; q < y0 + h; q += 5) g.fillRect(x0, q, s, 1.5) }
-    else {
-      g.fillStyle = ['#17306f', '#3a1f74', '#0f4a66'][b.photo % 3]; g.fillRect(x0, y0, s, h)
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `${s / 5.6}px ${FONT}`
-      const t = [['С НОВЫМ', 'ГОДОМ'], ['ТИМУР'], ['2027']][b.photo % 3]
-      t.forEach((l, i) => g.fillText(l, x, y + s / 16 + (i - (t.length - 1) / 2) * s / 5))
-    }
+    g.fillStyle = ['#17306f', '#3a1f74', '#0f4a66'][b.photo % 3]; g.fillRect(x0, y0, s, h)
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `${s / 5.6}px ${FONT}`
+    const t = [['С НОВЫМ', 'ГОДОМ'], ['ТАШКЕНТ'], ['2027']][b.photo % 3]
+    t.forEach((l, i) => g.fillText(l, x, y + s / 16 + (i - (t.length - 1) / 2) * s / 5))
     g.strokeStyle = '#2fb4ff'; g.lineWidth = 4; g.strokeRect(x0 - 5, y0 - 5, s + 10, h + 10)
   }
   labels(actors) {
