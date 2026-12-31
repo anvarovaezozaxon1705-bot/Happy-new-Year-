@@ -7,7 +7,7 @@ import { sfx } from '../audio.js'
 let booted = false
 const LINES = ['INITIALIZING SYSTEM...', 'LOADING 2026 MEMORIES...', 'CALIBRATING HUMOR... 100%', 'COUNTING OPINIONS... OVERFLOW']
 const CARDS = [
-  ['world', 'Open World', 'Город, машина, миссия всей жизни'],
+  ['world', 'Open World: Ташкент', 'Весь город, машина, метро и миссия всей жизни'],
   ['checkers', 'Checkers', 'Русские шашки: против ИИ или друга'],
   ['awards', 'Timur Awards', 'Шесть наград, один лауреат'],
   ['predictions', 'Predictions 2027', 'Точность не гарантируем'],

@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'timur.exe/v2'
+const KEY = 'timur.exe/v3'
 const fresh = () => ({
   started: false,
   sound: { muted: false, music: 0.5, sfx: 0.7 },
-  world: { stage: 0, items: [], memories: [], secrets: [], pos: null },
+  world: { stage: 0, items: [], memories: [], secrets: [], pos: null, car: null },
   checkers: { played: 0, won: 0 },
   awards: [],
   predictions: 0,
