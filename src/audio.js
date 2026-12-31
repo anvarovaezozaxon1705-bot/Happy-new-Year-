@@ -81,6 +81,19 @@ function schedule() {
   }
 }
 
+// Мотор: один негромкий тон, выше скорость — выше звук. 0 — выключить.
+let motor
+export function engine(k) {
+  if (!ctx || ctx.state !== 'running') return
+  if (!motor) {
+    if (!k) return
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+    o.type = 'sawtooth'; o2.type = 'triangle'; f.type = 'lowpass'; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(sfxBus); o.start(); o2.start(); motor = { o, o2, f, g }
+  }
+  const t = ctx.currentTime; motor.g.gain.setTargetAtTime(k ? .05 + k * .07 : 0, t, .08)
+  if (k) { const hz = 38 + ((k * 3.2) % 1) * 45 + k * 40; motor.o.frequency.setTargetAtTime(hz, t, .07); motor.o2.frequency.setTargetAtTime(hz / 2, t, .07); motor.f.frequency.setTargetAtTime(180 + k * 700, t, .1) }
+}
+
 const run = (notes, gap, type = 'square', vol = 0.13, len = 0.16) =>
   notes.forEach((n, i) => tone(sfxBus, type, hz(n), ctx.currentTime + i * gap, len, vol))
 const SFX = {

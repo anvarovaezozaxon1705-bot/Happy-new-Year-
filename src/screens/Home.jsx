@@ -6,7 +6,7 @@ import { sfx } from '../audio.js'
 let booted = false
 const LINES = ['INITIALIZING SYSTEM...', 'LOADING TASHKENT...', 'CALIBRATING HUMOR... 100%', 'CALLING FRIENDS... ONLINE']
 const CARDS = [
-  ['world', 'Open World: Ташкент', 'Весь город, машина, метро и новогодняя миссия'],
+  ['world', 'Open World: Ташкент', 'Гуляй по настоящему городу в 3D: машина, автобусы, работа'],
   ['checkers', 'Checkers', 'Русские шашки: против ИИ или друга'],
   ['predictions', 'Predictions 2027', 'Точность не гарантируем'],
 ]

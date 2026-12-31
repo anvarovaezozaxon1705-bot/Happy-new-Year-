@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'with-friends/v1'
+const KEY = 'with-friends/v2'
 const fresh = () => ({
   started: false,
   sound: { muted: false, music: 0.5, sfx: 0.7 },
-  world: { stage: 0, items: [], memories: [], secrets: [], pos: null, car: null },
+  world: { stage: 0, items: [], memories: [], secrets: [], pos: null, car: null, money: 20000, energy: 100, hour: 15.5, cars: ['small'], ride: 'small', paint: { small: '#d9e4ea' }, jobs: 0 },
   checkers: { played: 0, won: 0 },
   predictions: 0,
   hacker: false,
