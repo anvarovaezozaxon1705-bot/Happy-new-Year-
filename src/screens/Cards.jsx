@@ -4,6 +4,7 @@ import '@fontsource-variable/lora'
 import { Btn, Icon, Top } from '../ui.jsx'
 import { Seg } from '../games/common.jsx'
 import { LOOKS, THEMES } from '../cards/themes.js'
+import { PLAY, playOf } from '../cards/play.js'
 import { falling, paint } from '../cards/art.js'
 import { api, link, myName, NET, OffSite, share, telegram } from '../net/client.jsx'
 import { hush, sfx, unlock } from '../audio.js'
@@ -20,20 +21,21 @@ function Voice({ src }) {
     <span className="bars" aria-hidden="true">{bars.map((h, i) => <i key={i} className={len && t / len > i / bars.length ? 'on' : ''} style={{ height: `${h}%` }} />)}</span><b>{clock(on || t ? t : len)}</b></div>
 }
 // Сама открытка: одинаковая в редакторе и у получателя
-export function Greeting({ d, media, back, still }) {
-  const box = useRef(), bg = useRef(), air = useRef(), T = THEMES[d.theme] || THEMES.hello
+export function Greeting({ d, media, back, still, play }) {
+  const box = useRef(), bg = useRef(), air = useRef(), T = THEMES[d.theme] || THEMES.hello, game = playOf(d), pill = game && <><span aria-hidden="true">🎁</span><span><b>Нажми и играй</b><small>{PLAY[game][0]}</small></span></>
   useEffect(() => { let dead = false, photo = null; const draw = () => { const r = box.current; if (!dead && r?.clientWidth) paint(bg.current, d.theme, d.look, r.clientWidth, r.clientHeight, photo) }; const ro = new ResizeObserver(draw); ro.observe(box.current); if (back) load(back).then(i => { photo = i; draw() }).catch(() => {}); return () => { dead = true; ro.disconnect() } }, [d.theme, d.look, back])
-  useEffect(() => { if (still || matchMedia('(prefers-reduced-motion: reduce)').matches) return; return falling(air.current, d.theme, d.look) }, [d.theme, d.look, still])
+  useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; return falling(air.current, d.theme, d.look) }, [d.theme, d.look])
   const vid = media?.type.startsWith('video')
   return (
-    <div className={`greet look${back ? 9 : d.look}`} ref={box} style={{ '--ink': T.ink, '--glow': T.dark[2], '--tape': T.paper[1] }}>
+    <div className={`greet look${back ? 9 : d.look} ${game ? 'gift' : ''}`} ref={box} style={{ '--ink': T.ink, '--glow': T.dark[2], '--tape': T.paper[1] }}>
       <canvas ref={bg} aria-hidden="true" /><canvas ref={air} aria-hidden="true" />
-      <article className={vid ? 'vid' : ''}>
+      <article className={vid ? 'vid' : ''}><div className="in">
         <h2>{T.title}</h2>{d.to && <p className="to">{d.to}</p>}
         {vid && <video src={media.src} controls playsInline preload="metadata" onPlay={() => hush(true)} onPause={() => hush(false)} />}
         {media && !vid && <Voice src={media.src} />}
         {d.text && <p className="words">{d.text}</p>}{d.from && <p className="from">{d.from}</p>}
-      </article>
+      </div></article>
+      {game && (play ? <button type="button" className="playpill" onClick={() => { unlock(); sfx('king'); play(PLAY[game][1]) }}>{pill}</button> : still !== false && <div className="playpill">{pill}</div>)}
     </div>
   )
 }
@@ -63,13 +65,13 @@ export default function Cards({ go }) {
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 2500); return () => clearTimeout(t) }, [note])
   const send = async () => {
     if (!d.text.trim() && !media) return setErr('Напиши пару слов или запиши голос'); setBusy(true); setErr('')
-    try { const f = new FormData(); f.append('meta', JSON.stringify(d)); if (media) f.append('media', new Blob([media.blob], { type: media.type }), 'media'); if (back) f.append('back', back.blob, 'back.jpg'); const r = await api('card', { method: 'POST', body: f }); setMade(r); setState(s => ({ cards: [{ id: r.id, key: r.key, to: d.to, theme: d.theme }, ...s.cards].slice(0, 30) })); sfx('king') } catch (e) { setErr(e.message) } finally { setBusy(false) }
+    try { const f = new FormData(); f.append('meta', JSON.stringify({ ...d, play: playOf(d) })); if (media) f.append('media', new Blob([media.blob], { type: media.type }), 'media'); if (back) f.append('back', back.blob, 'back.jpg'); const r = await api('card', { method: 'POST', body: f }); setMade(r); setState(s => ({ cards: [{ id: r.id, key: r.key, to: d.to, theme: d.theme }, ...s.cards].slice(0, 30) })); sfx('king') } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const remove = async c => { try { await api(`card/${c.id}?key=${c.key}`, { method: 'DELETE' }); setNote('Открытка удалена') } catch (e) { return setNote(e.message) } setState(s => ({ cards: s.cards.filter(x => x.id !== c.id) })); if (made?.id === c.id) setMade(null) }
-  const url = made && link(`card-${made.id}`), say = `${d.from.trim() || 'Друг'}: ${T.title}`
+  const url = made && link(`card-${made.id}`), say = `${d.from.trim() || 'Друг'}: ${T.title}${playOf(d) ? ' Открой конверт, внутри поздравление и игра 🎁' : ''}`
   return (
     <main className="page cardmaker">
-      <Top title="Поздравления" sub="Текст, голосовое или видео" go={go} />
+      <Top title="Поздравления" sub="Текст, голос, видео и игра внутри" go={go} />
       <div className="maker">
         <div className="stage"><Greeting d={{ ...d, text: d.text || (media ? '' : T.texts[0]) }} media={media} back={back?.src} /></div>
         <div className="form">
@@ -83,6 +85,8 @@ export default function Cards({ go }) {
           <h3>Голос или видео</h3>
           {media ? <div className="row"><span>{media.type.startsWith('video') ? 'Видео' : 'Голосовое'} добавлено</span><Btn kind="small ghost" onClick={() => keep(null, setMedia)}>Убрать</Btn></div>
             : <div className="row"><Btn kind="small" onClick={() => setRec('audio')}>Записать голос</Btn><Btn kind="small" onClick={() => setRec('video')}>Записать видео</Btn><label className="btn small ghost">Загрузить файл<input type="file" accept="audio/*,video/*" onChange={file} /></label></div>}
+          <h3>Игра внутри</h3><div className="chips">{[['', 'Без игры'], ...Object.entries(PLAY).map(([k, [n]]) => [k, n])].map(([k, n]) => <button type="button" key={k} aria-pressed={playOf(d) === k} onClick={() => { sfx('click'); set({ play: k }) }}>{n}</button>)}</div>
+          <p className="fine">{playOf(d) ? 'Друг откроет конверт, прочитает поздравление, нажмёт кнопку и начнёт играть.' : 'В открытке будет только поздравление.'}</p>
           {err && <p role="alert">{err}</p>}
           {!NET ? <OffSite what="Отправить открытку можно" /> : made ? <div className="made"><h3>Открытка готова</h3><div className="row"><Btn onClick={() => share(url, say, setNote)}>Отправить ссылку</Btn><a className="btn ghost" href={telegram(url, say)} target="_blank" rel="noopener">В Telegram</a></div><Btn kind="link" onClick={() => go(`card-${made.id}`)}>Посмотреть, как увидит друг</Btn></div>
             : <Btn kind="big" sound="click" disabled={busy} onClick={send}>{busy ? 'Сохраняю…' : 'Получить ссылку'}</Btn>}
@@ -102,5 +106,5 @@ export function CardPage({ go, id }) {
   if (!NET || err) return <main className="page"><Top title="Открытка" go={go} /><section className="panel netpanel">{err ? <><h2>{err}</h2><Btn onClick={() => go('cards')}>Сделать свою</Btn></> : <OffSite what="Открытки открываются" />}</section></main>
   if (!d) return <div className="wait">Несу открытку…</div>
   const f = k => d.files[k] && { type: d.files[k].type, src: `/api/card/${id}/${k}` }
-  return <main className="cardpage"><Greeting d={d} media={open ? f('media') : null} back={f('back')?.src} />{!open ? <button type="button" className="envelope" onClick={() => { unlock(); sfx('secret'); setOpen(true) }}><span><i /><u>♥</u></span><b>{d.to ? `${d.to}, тебе открытка` : 'Тебе открытка'}</b><em>Нажми, чтобы открыть</em></button> : <div className="after"><Btn kind="small" onClick={() => go('cards')}>Сделать свою</Btn><Btn kind="small ghost" sound="back" onClick={() => go('')}>Игры</Btn></div>}</main>
+  return <main className="cardpage"><Greeting d={d} media={open ? f('media') : null} back={f('back')?.src} still={false} play={open && go} />{!open ? <button type="button" className="envelope" onClick={() => { unlock(); sfx('secret'); setOpen(true) }}><span><i /><u>♥</u></span><b>{d.to ? `${d.to}, тебе открытка` : 'Тебе открытка'}</b><em>Нажми, чтобы открыть</em></button> : <div className="after"><Btn kind="small" onClick={() => go('cards')}>Сделать свою</Btn><Btn kind="small ghost" sound="back" onClick={() => go('')}>Игры</Btn></div>}</main>
 }

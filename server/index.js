@@ -37,7 +37,7 @@ export default {
         const files = []; let sum = 0
         for (const name of ['media', 'back']) { const b = f.get(name); if (!b || typeof b === 'string') continue; const type = b.type.split(';')[0]; if (!TYPE[name].test(type)) return fail('Такой файл не подходит'); sum += b.size; files.push({ name, type, data: await b.arrayBuffer() }) }
         if (sum > MAX) return fail('Файл больше 16 МБ. Запиши короче', 413)
-        const meta = { theme: text(m.theme, 20), look: Math.max(0, Math.min(9, m.look | 0)), to: text(m.to, 40), from: text(m.from, 40), text: text(m.text, 1200), at: Date.now() }
+        const meta = { theme: text(m.theme, 20), look: Math.max(0, Math.min(9, m.look | 0)), to: text(m.to, 40), from: text(m.from, 40), text: text(m.text, 1200), play: /^[a-z]{0,12}$/.test(m.play) ? m.play : '', at: Date.now() }
         if (!meta.text && !files.some(x => x.name === 'media')) return fail('Напиши пару слов или запиши голос')
         const id = rnd(20), key = rnd(24); await env.CARD.getByName(id).write(meta, files, key); return json({ id, key })
       }

@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { PLAY, playOf } from '../src/cards/play.js'
 import { ALL, DECOR_NAMES, MAN, PARTS, RESULTS, SHOTS, deal, hit, swing } from '../src/newyear/data.js'
 import { DECOR, READY, half, man, tree } from '../src/newyear/art.js'
 
@@ -13,4 +15,8 @@ test('праздник: каждая деталь снеговика и ёлки
 })
 test('праздник: снежок попадает только в снеговика', () => {
   assert.equal(RESULTS.length, SHOTS + 1); for (let t = 0; t < 7; t += .1) { const x = swing(t); assert.ok(x > 60 && x < 330); assert.ok(hit(x, 380, x, 470)); assert.ok(!hit(x + 60, 380, x, 470)); assert.ok(!hit(x, 240, x, 470)) }
+})
+test('открытка: к Новому году игра прилагается сама, выбор сильнее, чужое не проходит', () => {
+  assert.equal(playOf({ theme: 'newyear' }), 'newyear'); assert.equal(playOf({ theme: 'love' }), ''); assert.equal(playOf({ theme: 'newyear', play: '' }), ''); assert.equal(playOf({ theme: 'love', play: 'uno' }), 'uno'); assert.equal(playOf({ play: 'constructor' }), '')
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'); for (const [, r] of Object.values(PLAY)) assert.ok(r.startsWith('newyear-') || app.includes(`${r}: `), r)
 })
