@@ -7,6 +7,7 @@ const fresh = () => ({
   world: { stage: 0, items: [], memories: [], secrets: [], pos: null, car: null, money: 20000, energy: 100, hour: 15.5, cars: ['small'], ride: 'small', paint: { small: '#d9e4ea' }, jobs: 0, coop: [] },
   checkers: { played: 0, won: 0 },
   games: { durak: 0, uno: 0, monopoly: 0, mafia: 0, tictac: 0, ships: 0 },
+  newyear: { best: 0 },
   friends: [],
   me: '',
   cards: [],

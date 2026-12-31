@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { getState, setState } from './store.js'
 import { sfx, unlock } from './audio.js'
 import Home from './screens/Home.jsx'
@@ -14,6 +14,8 @@ import Predictions from './screens/Predictions.jsx'
 import Online, { Room } from './screens/Online.jsx'
 import Cards, { CardPage } from './screens/Cards.jsx'
 
+// Праздник загружается отдельно и не утяжеляет остальные игры
+const NewYear = lazy(() => import('./screens/NewYear.jsx'))
 const SCREENS = { online: Online, cards: Cards, world: World, durak: Durak, uno: Uno, monopoly: Monopoly, mafia: Mafia, tictac: Tictac, ships: Ships, checkers: Checkers, predictions: Predictions }
 const current = () => location.hash.slice(1)
 
@@ -51,10 +53,12 @@ export default function App() {
 
   const go = r => { if (r === current()) return; location.hash = r; if (!r) history.replaceState(null, '', location.pathname + location.search) }
   const room = /^room-([A-Z2-9]{5})$/i.exec(route), card = /^card-([A-Z2-9]{20})$/i.exec(route)
+  const party = /^newyear(?:-(\w+))?$/.exec(route)
   const Screen = room ? Room : card ? CardPage : Object.hasOwn(SCREENS, route) ? SCREENS[route] : Home
   return (
     <>
-      <Screen key={route} go={go} code={room?.[1].toUpperCase()} id={card?.[1].toUpperCase()} />
+      {party ? <Suspense fallback={<main className="wait">Зажигаем гирлянды…</main>}><NewYear go={go} view={party[1]} /></Suspense>
+        : <Screen key={route} go={go} code={room?.[1].toUpperCase()} id={card?.[1].toUpperCase()} />}
       <div className={`toast ${toast ? 'on' : ''}`} role="status">{toast}</div>
     </>
   )

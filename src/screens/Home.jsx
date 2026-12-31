@@ -6,6 +6,7 @@ import { sfx } from '../audio.js'
 let booted = false
 const LINES = ['INITIALIZING SYSTEM...', 'LOADING TASHKENT...', 'CALIBRATING HUMOR... 100%', 'CALLING FRIENDS... ONLINE']
 const CARDS = [
+  ['newyear', 'Новый год 2027', 'Праздник: снеговик, ёлка, снежная битва и предсказания'],
   ['world', 'Open World: Ташкент', 'Гуляй по настоящему городу в 3D, теперь и вместе с друзьями'],
   ['online', 'Играть по сети', 'Каждый со своего телефона: отправь другу ссылку'],
   ['cards', 'Поздравления', 'Открытка с голосом или видео на любой праздник'],

@@ -64,9 +64,25 @@ function hiss(bus, at, len, vol, freq, type = 'highpass') {
 
 const CHORDS = [[57, 60, 64, 71], [53, 57, 60, 67], [48, 55, 60, 64], [55, 59, 62, 69]]
 const BELLS = [76, 0, 0, 79, 0, 0, 74, 0, 72, 0, 0, 71, 0, 0, 0, 0]
+// Новогодний праздник: «Jingle Bells» (1857, народное достояние) на колокольчиках. Шаг — восьмая доля.
+const _ = 0, JINGLE = [76, _, 76, _, 76, _, _, _, 76, _, 76, _, 76, _, _, _, 76, _, 79, _, 72, _, _, 74, 76, _, _, _, _, _, _, _, 77, _, 77, _, 77, _, _, 77, 77, _, 76, _, 76, _, 76, 76]
+const TUNE = [...JINGLE, 76, _, 74, _, 74, _, 76, _, 74, _, _, _, 79, _, _, _, ...JINGLE, 79, _, 79, _, 77, _, 74, _, 72, _, _, _, _, _, _, _], ROOTS = [48, 48, 48, 48, 53, 48, 50, 55, 48, 48, 48, 48, 53, 48, 55, 48]
+let party = false
+export const festive = on => { party = on; step = 0 }
+function jingle() {
+  while (nextAt < ctx.currentTime + 0.2) {
+    const s = step % TUNE.length, t = nextAt, root = ROOTS[s >> 3], n = TUNE[s]
+    if (s % 2 === 0) hiss(musicBus, t, 0.07, 0.09, 7000)
+    if (s % 4 === 0) tone(musicBus, 'triangle', hz(s % 8 ? root + 7 : root), t, 0.34, 0.3)
+    if (s % 4 === 2) for (const k of [12, root === 50 ? 15 : 16, 19]) tone(musicBus, 'triangle', hz(root + k), t, 0.2, 0.07)
+    if (n) { tone(musicBus, 'sine', hz(n + 12), t, 0.7, 0.2); tone(musicBus, 'sine', hz(n + 31), t, 0.25, 0.04) }
+    step++; nextAt += 0.2
+  }
+}
 function schedule() {
   if (ctx.state !== 'running') return
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05
+  if (party) return jingle()
   const len = 60 / 92 / 4
   while (nextAt < ctx.currentTime + 0.2) {
     const s = step % 16, bar = (step >> 4) % 8, ch = CHORDS[bar % 4], t = nextAt
@@ -111,6 +127,8 @@ const SFX = {
   king: () => run([72, 76, 79, 84], 0.07),
   win: () => run([60, 64, 67, 72, 76, 79, 84], 0.1, 'square', 0.13, 0.35),
   lose: () => run([64, 60, 57, 52], 0.16, 'triangle', 0.25, 0.3),
+  throw: () => hiss(sfxBus, ctx.currentTime, 0.2, 0.12, 1200, 'bandpass'),
+  splat: () => { hiss(sfxBus, ctx.currentTime, 0.16, 0.4, 700, 'lowpass'); run([79, 84], 0.07, 'triangle', 0.25, 0.2) },
   car: () => tone(sfxBus, 'sawtooth', 55, ctx.currentTime, 0.7, 0.3, { to: 130, cutoff: 700 }),
   horn: () => { tone(sfxBus, 'square', 392, ctx.currentTime, 0.25, 0.07); tone(sfxBus, 'square', 494, ctx.currentTime, 0.25, 0.07) },
   bump: () => hiss(sfxBus, ctx.currentTime, 0.12, 0.35, 300, 'lowpass'),
