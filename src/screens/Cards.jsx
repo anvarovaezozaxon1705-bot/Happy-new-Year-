@@ -6,7 +6,7 @@ import { Seg } from '../games/common.jsx'
 import { LOOKS, THEMES } from '../cards/themes.js'
 import { PLAY, playOf } from '../cards/play.js'
 import { falling, paint } from '../cards/art.js'
-import { api, cardLink, myName, NET, OffSite, share, telegram } from '../net/client.jsx'
+import { api, cardLink, myName, NET, OffSite, share, Tell } from '../net/client.jsx'
 import { hush, sfx, unlock } from '../audio.js'
 import { getState, setState } from '../store.js'
 
@@ -88,7 +88,7 @@ export default function Cards({ go }) {
           <h3>Игра внутри</h3><div className="chips">{[['', 'Без игры'], ...Object.entries(PLAY).map(([k, [n]]) => [k, n])].map(([k, n]) => <button type="button" key={k} aria-pressed={playOf(d) === k} onClick={() => { sfx('click'); set({ play: k }) }}>{n}</button>)}</div>
           <p className="fine">{playOf(d) ? 'Друг откроет конверт, прочитает поздравление, нажмёт кнопку и начнёт играть.' : 'В открытке будет только поздравление.'}</p>
           {err && <p role="alert">{err}</p>}
-          {!NET ? <OffSite what="Отправить открытку можно" /> : made ? <div className="made"><h3>Открытка готова</h3><div className="row"><Btn onClick={() => share(url, say, setNote)}>Отправить ссылку</Btn><a className="btn ghost" href={telegram(url, say)} target="_blank" rel="noopener">В Telegram</a></div><Btn kind="link" onClick={() => go(`card-${made.id}`)}>Посмотреть, как увидит друг</Btn></div>
+          {!NET ? <OffSite what="Отправить открытку можно" /> : made ? <div className="made"><h3>Открытка готова</h3><div className="row"><Btn onClick={() => share(url, say, setNote)}>Отправить ссылку</Btn><Tell start={`card-${made.id}`} text={say} /></div><Btn kind="link" onClick={() => go(`card-${made.id}`)}>Посмотреть, как увидит друг</Btn></div>
             : <Btn kind="big" sound="click" disabled={busy} onClick={send}>{busy ? 'Сохраняю…' : 'Получить ссылку'}</Btn>}
           <p className="fine">Открытку увидит каждый, у кого есть ссылка. Через 60 дней она сотрётся сама.</p>
           {sent.length > 0 && <details><summary>Мои открытки: {sent.length}</summary>{sent.map(c => <div className="row" key={c.id}><span>{THEMES[c.theme]?.name}{c.to && `, ${c.to}`}</span><Btn kind="link" onClick={() => share(cardLink(c.id), 'Тебе открытка', setNote)}>Ссылка</Btn><Btn kind="link" sound="back" onClick={() => remove(c)}>Удалить</Btn></div>)}</details>}

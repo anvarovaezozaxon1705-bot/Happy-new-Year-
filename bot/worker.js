@@ -29,7 +29,11 @@ export function answer(msg, site) {
     if (!cmd[2] && !GAMES[cmd[1]] && !party && cmd[1] !== 'invite') return null
     return { chat_id, text: party ? 'С Новым 2027 годом! Жмите кнопку, праздник уже идёт 🎄' : 'Кто играет? Жмите кнопку 🤝💚', reply_markup: { inline_keyboard: [[{ text: '🎮 Открыть With friendS', url: `https://t.me/${BOT}?start=${party ? 'newyear' : 'group'}` }]] } }
   }
-  const name = cmd?.[1]
+  const name = cmd?.[1], open = (text, label, go) => ({ chat_id, text, reply_markup: { inline_keyboard: [[{ text: label, web_app: { url: `${site}/?go=${go}` } }]] } })
+  // Приглашения: «/start room-КОД-игра» и «/start card-КЛЮЧ»
+  const to = /^\/start(?:@\w+)? (?:room-([A-Z2-9]{5})(?:-([a-z]+))?|card-([A-Z2-9]{20}))$/.exec(msg.text || '')
+  if (to?.[3]) return open('Тебе открытка 💌\nНажми, чтобы открыть конверт.', '💌 Открыть', `card-${to[3]}`)
+  if (to) { const g = Object.values(GAMES).find(x => x[1] === to[2])?.[0].replace('Играть: ', ''); return open(`Тебя зовут играть${g ? `: ${g}` : ''} 🤝💚\nКомната ${to[1]}. Нажми кнопку, друзья уже ждут.`, '🎮 Войти в комнату', `room-${to[1]}`) }
   // Ссылка из приглашения приходит как «/start newyear». Поздравление уже в сообщении, поэтому кнопка ведёт сразу к играм
   if (name === 'newyear' || /^\/start(?:@\w+)? newyear$/.test(msg.text)) return { chat_id, parse_mode: 'HTML', text: PARTY, reply_markup: { inline_keyboard: [[{ text: 'Начать праздник 🎉', web_app: { url: `${site}/?go=newyear-menu` } }]] } }
   if (GAMES[name]) return { chat_id, text: 'Поехали!', reply_markup: { inline_keyboard: [play(site, name)] } }

@@ -25,6 +25,11 @@ export async function share(url, text, say) {
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { return await navigator.share({ url, text }) } catch (e) { if (e.name === 'AbortError') return } }
   try { await navigator.clipboard.writeText(url); say('Ссылка скопирована') } catch { prompt('Скопируй ссылку', url) }
 }
+// Приглашение через бота: друг нажимает «Старт» и попадает сразу в комнату или к открытке
+export function Tell({ start, text, children = 'В Telegram', kind = 'ghost' }) {
+  const url = telegram(`https://t.me/With_friendS_games_bot?start=${start}`, text), app = window.Telegram?.WebApp
+  return <a className={`btn ${kind}`} href={url} target="_blank" rel="noopener" onClick={e => { sfx('click'); if (app?.initData && app.openTelegramLink) { e.preventDefault(); app.openTelegramLink(url) } }}>{children}</a>
+}
 export const telegram = (url, text) => `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`
 
 export function OffSite({ what = 'Игра по сети работает' }) { return <><p>{what} на сайте With friendS.</p><a className="btn" href={SITE} target="_blank" rel="noopener">Открыть сайт</a></> }

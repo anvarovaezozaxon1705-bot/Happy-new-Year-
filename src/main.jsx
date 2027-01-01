@@ -4,6 +4,7 @@ import '@fontsource/russo-one'
 import '@fontsource-variable/exo-2'
 import './style.css'
 import App from './App.jsx'
+import { getState, setState } from './store.js'
 
 // Внутри Telegram адрес приходит со служебным хвостом. Забираем его и открываем нужную игру (?go=world).
 const inTelegram = location.hash.includes('tgWebApp')
@@ -17,6 +18,9 @@ if (inTelegram) {
     // Иначе движение джойстика вниз закрывает игру
     if (t.isVersionAtLeast('7.7')) t.disableVerticalSwipes()
     if (t.isVersionAtLeast('6.1')) { t.setHeaderColor('#05060f'); t.setBackgroundColor('#05060f') }
+    // Имя для комнаты подставляем сами, его можно поменять перед входом
+    const who = t.initDataUnsafe?.user?.first_name
+    if (who && !getState().me) setState({ me: who.slice(0, 14) })
     openGame()
   }
   s.onerror = openGame

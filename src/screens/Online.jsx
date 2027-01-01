@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Btn, Icon, Top } from '../ui.jsx'
 import { Seg } from '../games/common.jsx'
-import { api, link, myName, NET, OffSite, SAY, setMyName, share, telegram, useRoom } from '../net/client.jsx'
+import { api, link, myName, NET, OffSite, SAY, setMyName, share, Tell, useRoom } from '../net/client.jsx'
 import RULES from '../net/rules.js'
 import { sfx } from '../audio.js'
 import World from './World.jsx'
@@ -63,9 +63,9 @@ export function Room({ go, code }) {
   )
 }
 
-export function Invite({ code, title, say }) {
+export function Invite({ code, game, title, say }) {
   const url = link(`room-${code}`), text = `${title}: заходи в комнату ${code}`
-  return <div className="invite"><p>Код комнаты</p><strong>{code}</strong><div className="row"><Btn onClick={() => share(url, text, say)}>Отправить ссылку</Btn><a className="btn ghost" href={telegram(url, text)} target="_blank" rel="noopener">В Telegram</a></div></div>
+  return <div className="invite"><p>Код комнаты</p><strong>{code}</strong><div className="row"><Tell kind="" start={`room-${code}-${game}`} text={text}>Позвать в Telegram</Tell><Btn kind="ghost" onClick={() => share(url, text, say)}>Ссылка</Btn></div></div>
 }
 function Lobby({ R, room, go, host, hostName, begin, say, code }) {
   const [limit, setLimit] = useState(15), n = room.players.filter(p => p.on).length
@@ -73,7 +73,7 @@ function Lobby({ R, room, go, host, hostName, begin, say, code }) {
     <main className="page">
       <Top title={R.title} sub="Комната по сети" go={go} />
       <div className="modes">
-        <section className="panel"><h2>Зови друзей</h2><Invite code={code} title={R.title} say={say} /></section>
+        <section className="panel"><h2>Зови друзей</h2><Invite code={code} game={room.game} title={R.title} say={say} /></section>
         <section className="panel"><h2>{room.phase === 'play' ? 'Партия уже идёт' : `В комнате: ${n}`}</h2>
           <ul className="inroom">{room.players.map(p => <li key={p.id} className={p.on ? '' : 'off'}>{p.name}{p.id === room.me && ' (ты)'}{p.id === room.host && <small>начинает игру</small>}</li>)}</ul>
           {room.phase === 'play' ? <p>Посадим за стол со следующей партии.</p> : host ? <>{room.game === 'monopoly' && <Seg label="Длина игры" value={limit} set={setLimit} items={[[15, '15 кругов'], [30, '30 кругов'], [0, 'До конца']]} />}<Btn sound="king" disabled={n < R.min} onClick={() => begin(limit)}>{n < R.min ? `Нужно игроков: ${R.min}` : 'Начать игру'}</Btn></> : <p>Игру начнёт {hostName}.</p>}

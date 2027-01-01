@@ -40,3 +40,11 @@ test('бот: подключение и защита от чужих запро�
   calls = telegram('another_bot')
   assert.equal((await worker.fetch(new Request(`${S}/bot/setup`), env)).status, 409); assert.equal(calls.length, 1)
 })
+test('бот: приглашение в комнату и открытка', () => {
+  const url = a => a.reply_markup.inline_keyboard[0][0].web_app.url
+  let a = answer(priv('/start room-ABC23-uno'), S); assert.match(a.text, /🌈 Уно/); assert.equal(url(a), `${S}/?go=room-ABC23`)
+  a = answer(priv('/start room-ABC23-world'), S); assert.match(a.text, /: 🏙 Ташкент/)
+  a = answer(priv('/start room-ABC23-constructor'), S); assert.match(a.text, /играть 🤝/)
+  a = answer(priv('/start card-8THDUSV8RU8EW6E7SAPS'), S); assert.match(a.text, /открытка/); assert.equal(url(a), `${S}/?go=card-8THDUSV8RU8EW6E7SAPS`)
+  assert.match(answer(priv('/start room-ab'), S).text, /With friendS/)
+})

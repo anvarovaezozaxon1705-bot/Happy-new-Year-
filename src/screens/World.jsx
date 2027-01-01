@@ -88,7 +88,7 @@ function Together({ game, net, close, go }) {
   if (!net) return <NetPanel game="world" go={go} title="Гулять вместе" text="Один Ташкент на всех: видите друг друга, катаетесь в одной машине и проходите 20 совместных заданий. До 8 человек." />
   const { room } = net, G = game.net, others = room.players.filter(p => p.id !== room.me), done = game.s.coop || [], n = room.players.filter(p => p.on).length, cur = room.task && COOP.find(t => t.id === room.task.id)
   return <>
-    <Invite code={room.code} title="Ташкент вместе" say={net.say} />
+    <Invite code={room.code} game="world" title="Ташкент вместе" say={net.say} />
     <Says send={k => { net.link.send({ t: 'say', k }); close() }} />
     {others.map(p => { const q = G.peers.get(p.id); return <div className="offer" key={p.id}><div><strong>{p.name}</strong><small>{!p.on ? 'не в сети' : q ? `${Math.round(Math.hypot(q.x - game.p.x, q.y - game.p.y))} м от тебя` : 'сейчас не видно'}</small></div>{q && !G.nocab && <Btn kind="small ghost" onClick={() => { close(); G.join(p.id) }}>К другу</Btn>}</div> })}
     <h3>Задания вместе: {done.length} из {COOP.length}</h3>
