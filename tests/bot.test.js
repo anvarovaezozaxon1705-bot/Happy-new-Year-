@@ -48,3 +48,9 @@ test('бот: приглашение в комнату и открытка', () 
   a = answer(priv('/start card-8THDUSV8RU8EW6E7SAPS'), S); assert.match(a.text, /открытка/); assert.equal(url(a), `${S}/?go=card-8THDUSV8RU8EW6E7SAPS`)
   assert.match(answer(priv('/start room-ab'), S).text, /With friendS/)
 })
+test('бот: обычные сообщения', () => {
+  const t = (x, more) => answer({ ...priv(x), ...more }, S), b = a => a.reply_markup.inline_keyboard[0][0].web_app.url
+  assert.match(t('Спасибо!').text, /Пожалуйста/); assert.match(t('привет').text, /^Привет/); assert.match(t('/abc').text, /Такой команды нет/)
+  assert.equal(b(t('давай в уно')), `${S}/?go=uno`); assert.equal(b(t('ab2cd')), `${S}/?go=room-AB2CD`); assert.equal(b(t('как дела')), `${S}/`)
+  assert.equal(b(t('нужно поесть')), `${S}/`); assert.ok(t(undefined, { sticker: {} })); assert.equal(t(undefined, { pinned_message: {} }), null)
+})

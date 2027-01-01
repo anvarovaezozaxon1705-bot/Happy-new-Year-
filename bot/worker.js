@@ -6,6 +6,8 @@ const HELLO = 'Привет! Это <b>With friendS</b> 🤝💚 Игры для
 const COMMANDS = [['newyear', 'Новогодний праздник 2027'], ['tashkent', 'Открыть Ташкент'], ['online', 'Играть по сети'], ['cards', 'Поздравить друга'], ['durak', 'Карты: дурак'], ['uno', 'Уно'], ['monopoly', 'Монополия по Ташкенту'], ['mafia', 'Мафия для компании'], ['ships', 'Морской бой'], ['tictac', 'Крестики-нолики'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
 const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси. Работа и гараж — в телефоне.\n\nС друзьями можно играть по сети: создай комнату и отправь ссылку. Или на одном телефоне, передавая его по кругу.\n\nПрогресс сохраняется на твоём телефоне.'
 const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], online: ['👥 Играть по сети', 'online'], cards: ['💌 Поздравить', 'cards'], durak: ['🃏 Дурак', 'durak'], uno: ['🌈 Уно', 'uno'], monopoly: ['🏠 Монополия', 'monopoly'], mafia: ['🕵️ Мафия', 'mafia'], ships: ['🚢 Морской бой', 'ships'], tictac: ['❌ Крестики-нолики', 'tictac'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'] }
+// По этим словам в обычном сообщении узнаём игру
+const WORDS = [[/ташкент|tashkent/, 'tashkent'], [/дурак|дурака/, 'durak'], [/(^|[^а-яё])уно([^а-яё]|$)|^uno$/, 'uno'], [/монопол/, 'monopoly'], [/мафи/, 'mafia'], [/морской|кораблик/, 'ships'], [/крестик/, 'tictac'], [/шашк/, 'checkers'], [/прогноз|предсказ/, 'predictions'], [/открытк|поздрав/, 'cards'], [/по сети|комнат/, 'online']]
 
 const PARTY = '🎄 <b>С Новым 2027 годом!</b>\n\nПусть новый год принесёт больше радости, приятных неожиданностей, интересных знакомств, больших достижений и поводов улыбаться.\n\nЖелаем, чтобы мечты становились планами, а планы — реальностью!\n\nА теперь предлагаем немного развлечься. Добро пожаловать на нашу новогоднюю вечеринку! ☃️'
 
@@ -39,6 +41,15 @@ export function answer(msg, site) {
   if (name === 'newyear' || /^\/start(?:@\w+)? newyear$/.test(msg.text)) return { chat_id, parse_mode: 'HTML', text: PARTY, reply_markup: { inline_keyboard: [[{ text: 'Начать праздник 🎉', web_app: { url: `${site}/?go=newyear-menu` } }]] } }
   if (GAMES[name]) return { chat_id, text: 'Поехали!', reply_markup: { inline_keyboard: [play(site, name)] } }
   if (name === 'invite') return { chat_id, text: 'Кого зовём?', reply_markup: { inline_keyboard: [[{ text: '💚 Отправить другу', url: SHARE }]] } }
+  if (name !== 'start' && name !== 'help') {
+    const t = (msg.text || '').trim(), low = t.toLowerCase(), media = ['sticker', 'photo', 'voice', 'video', 'video_note', 'animation', 'audio', 'document'].some(k => msg[k])
+    if (!t && !media) return null // служебное, например закреплённое сообщение
+    if (/^(?=.*\d)[A-Z2-9]{5}$/i.test(t)) return open(`Похоже на код комнаты ${t.toUpperCase()}. Заходим?`, '🎮 Войти в комнату', `room-${t.toUpperCase()}`)
+    const game = !cmd && WORDS.find(([w]) => w.test(low))
+    if (game) return { chat_id, text: 'Поехали!', reply_markup: { inline_keyboard: [play(site, game[1])] } }
+    const text = cmd ? 'Такой команды нет. Все команды в меню слева внизу.' : /спасибо|рахмат|rahmat|спс/.test(low) ? 'Пожалуйста! 💚 Сыграем ещё?' : /^(привет|салом|салам|salom|хай|здравствуй)/.test(low) ? 'Привет! 🤝💚 Во что сыграем?' : 'Я умею открывать игры и открытки. Напиши название, например «уно», или нажми кнопку 👇'
+    return { chat_id, text, reply_markup: { inline_keyboard: [all] } }
+  }
   return {
     chat_id, parse_mode: 'HTML', text: name === 'help' ? HELP : HELLO,
     reply_markup: { inline_keyboard: [[{ text: '🎄 Новый год 2027', web_app: { url: `${site}/?go=newyear` } }], play(site, 'tashkent'), ['online', 'cards'].flatMap(k => play(site, k)), all, [{ text: '💚 Позвать друзей', url: SHARE }]] },
