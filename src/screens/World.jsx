@@ -159,7 +159,7 @@ function Loader({ done }) {
   return (
     <main className="loader">
       <canvas ref={ref} role="img" aria-label="Загрузочный экран города" />
-      <div className="loader-t"><b>TASHKENT</b><span>OPEN WORLD</span></div>
+      <div className="loader-t"><b>ТАШКЕНТ</b><span>ОТКРЫТЫЙ ГОРОД</span></div>
       <div className="loader-b"><small>Карта: © участники OpenStreetMap, Overture Maps Foundation</small><p>{tip}</p><div className="bar"><i style={{ width: `${Math.min(100, v)}%` }} /></div></div>
     </main>
   )
@@ -302,7 +302,7 @@ function City({ go, net, again }) {
       {note && <div className="toast on" role="status">{note}</div>}
       {finale && (
         <div className="veil passed">
-          <h2>MISSION PASSED</h2>
+          <h2>Миссия пройдена</h2>
           <p className="reward">Награда: 100 000 сум и полный дом друзей</p>
           <ul>{TASKS.map((t, i) => <li key={t} style={{ animationDelay: `${.4 + i * .25}s` }}><Icon n="check" size={20} />{t}</li>)}</ul>
           <blockquote>Город большой, а самые важные люди помещаются за одним столом.</blockquote>

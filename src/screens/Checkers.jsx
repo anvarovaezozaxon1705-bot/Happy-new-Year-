@@ -15,18 +15,18 @@ export default function Checkers({ go }) {
   const [mode, setMode] = useState(null), [level, setLevel] = useState('medium')
   if (!mode) return (
     <main className="page">
-      <Top title="Checkers" sub="Русские шашки" go={go} />
+      <Top title="Шашки" sub="Русские правила" go={go} />
       <div className="modes">
         <section className="panel">
-          <h2>Player vs Computer</h2>
+          <h2>Против компьютера</h2>
           <p>Соперник просчитывает ходы вперёд. Поддаваться не обучен.</p>
           <div className="seg" role="radiogroup" aria-label="Сложность">
             {Object.entries(LEVEL).map(([k, t]) => <button type="button" role="radio" aria-checked={level === k} key={k} onClick={() => { sfx('click'); setLevel(k) }}>{t}</button>)}
           </div>
-          <Btn onClick={() => setMode('ai')}>Играть с ИИ</Btn>
+          <Btn onClick={() => setMode('ai')}>Играть</Btn>
         </section>
         <section className="panel">
-          <h2>Player vs Player</h2>
+          <h2>Вдвоём</h2>
           <p>Два игрока, один экран. Дружба проверяется здесь.</p>
           <Btn onClick={() => setMode('pvp')}>Играть вдвоём</Btn>
         </section>
@@ -115,7 +115,7 @@ export function Play({ mode, level, go, exit, net, players }) {
   const cell = i => 'abcdefgh'[i & 7] + (8 - (i >> 3))
   return (
     <main className="page">
-      <Top title="Checkers" sub={net ? 'По сети' : mode === 'ai' ? 'Против компьютера' : 'Вдвоём на одном экране'} go={go} />
+      <Top title="Шашки" sub={net ? 'По сети' : mode === 'ai' ? 'Против компьютера' : 'Вдвоём на одном экране'} go={go} />
       <div className="table">
         <div className="side">
           {[-mine, mine].map(s => <div key={s} className={`player ${s === WHITE ? 'w' : 'b'} ${g.side === s && !result ? 'on' : ''}`}><i />{name(s)}<b>{count(s)}</b></div>)}
