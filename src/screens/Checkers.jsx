@@ -92,7 +92,7 @@ export function Play({ mode, level, go, exit, net, players }) {
     counted.current = true
     const won = net ? result.winner === mine : mode === 'ai' ? result.winner === WHITE : result.winner !== 0
     sfx(won ? 'win' : 'lose')
-    setState(s => ({ checkers: { played: s.checkers.played + 1, won: s.checkers.won + (mode === 'ai' && won ? 1 : 0) } }))
+    setState(s => ({ stats: { ...s.stats, wins: s.stats.wins + ((net || mode === 'ai') && won ? 1 : 0) }, checkers: { played: s.checkers.played + 1, won: s.checkers.won + (mode === 'ai' && won ? 1 : 0) } }))
   }, [result])
   const restart = () => { job.current++; timers.current.forEach(clearTimeout); timers.current = []; counted.current = false; setThink(false); setAnim(null); setPath([]); setG(start()) }
 

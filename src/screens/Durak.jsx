@@ -30,7 +30,7 @@ export function Play({ players, go, exit, net }) {
   }
   useEffect(() => () => clearTimeout(t.current), [])
   useEffect(() => { if (s.over || ghost || !players[s.turn].bot) return; const k = setTimeout(() => step(bot(s)), s.hands[0].length || s.deck.length ? 950 : 350); return () => clearTimeout(k) }, [s, ghost])
-  useEffect(() => { if (s.over && !ghost) { sfx(solo && s.loser === first ? 'lose' : 'win'); played('durak') } }, [s.over, ghost])
+  useEffect(() => { if (s.over && !ghost) { sfx(solo && s.loser === first ? 'lose' : 'win'); played('durak', solo && s.loser !== null && s.loser !== first) } }, [s.over, ghost])
   const again = () => { setS(deal(players.length)); setMe(first) }
 
   const name = i => players[i].name, ok = my ? legal(s) : [], table = ghost || s.table, you = i => solo && i === first

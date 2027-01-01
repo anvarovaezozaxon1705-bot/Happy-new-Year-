@@ -27,7 +27,7 @@ export function Play({ mode, level, go, exit, net, players }) {
   const xs = net ? net.s.first : round % 2, me = net ? net.seat : 0, who = v => (v === 'X' ? xs : 1 - xs), names = net ? players.map(p => p.name) : mode === 'ai' ? ['Ты', 'Компьютер'] : ['Игрок 1', 'Игрок 2'], bot = (net ? who(side) !== me : mode === 'ai' && who(side) === 1) && !done
   const put = i => { if (b[i] || done) return; if (net) return net.act({ at: i }); sfx('move'); setB(b.map((v, k) => (k === i ? side : v))) }
   useEffect(() => { if (!bot || net) return; const t = setTimeout(() => put(bestMove(b, level)), 550); return () => clearTimeout(t) }, [b, round])
-  useEffect(() => { if (!done) return; const w = l ? who(b[l[0]]) : 2; setScore(s => s.map((v, i) => (i === w ? v + 1 : v))); played('tictac'); sfx(w === 2 ? 'back' : (net ? w !== me : mode === 'ai' && w) ? 'lose' : 'win') }, [!!done])
+  useEffect(() => { if (!done) return; const w = l ? who(b[l[0]]) : 2; setScore(s => s.map((v, i) => (i === w ? v + 1 : v))); played('tictac', net ? w === me : mode === 'ai' && w === 0); sfx(w === 2 ? 'back' : (net ? w !== me : mode === 'ai' && w) ? 'lose' : 'win') }, [!!done])
   const text = l ? (who(b[l[0]]) === me && (net || mode === 'ai') ? 'Победа за тобой!' : `Победа: ${names[who(b[l[0]])]}`) : full ? 'Ничья' : bot ? (net ? `Ходит: ${names[1 - me]}` : 'Компьютер думает…') : net || mode === 'ai' ? 'Твой ход' : `Ходит: ${names[who(side)]}`
   return (
     <main className="page">

@@ -220,7 +220,7 @@ function City({ go, net, again }) {
     try { g = game.current = new Game(cv.current, {
       save: getState().world, meta, link: net?.link,
       on: {
-        save: world => setState({ world }), hud: setHud,
+        save: world => setState(s => ({ world, stats: { ...s.stats, earned: s.stats.earned + Math.max(0, world.money - s.world.money) } })), hud: setHud,
         dialog: (who, lines, then) => { sfx('talk'); g.pause(true); setDialog({ who, lines, then, id: Math.random() }) },
         memory: i => { g.pause(true); setMemory(i) },
         metro: m => { sfx('talk'); g.pause(true); setMetro(m) }, note: setNote,

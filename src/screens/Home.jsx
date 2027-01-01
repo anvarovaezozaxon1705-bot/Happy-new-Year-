@@ -10,6 +10,7 @@ const CARDS = [
   ['world', 'Ташкент', 'Гуляй по настоящему городу в 3D, теперь и вместе с друзьями'],
   ['online', 'Играть по сети', 'Каждый со своего телефона: отправь другу ссылку'],
   ['cards', 'Поздравления', 'Открытка с голосом, видео и игрой внутри'],
+  ['records', 'Рекорды', 'Кто из друзей впереди'],
   ['durak', 'Дурак', 'Карты: подкидной, до 6 игроков'],
   ['uno', 'Уно', 'Цвета, «+4» и крик «Уно!»'],
   ['monopoly', 'Монополия', 'Скупи весь Ташкент: Чорсу, Бродвей, Tashkent City'],
@@ -68,7 +69,7 @@ export default function Home({ go }) {
           <button type="button" key={id} className={`card ${id}`} onClick={() => { sfx('click'); go(id) }}>
             <Icon n={id} size={id === 'world' ? 76 : 44} />
             <span><b>{t}</b><em>{d}</em></span>
-            <i className="meter" style={{ '--v': done[id] }}>{done[id] === 1 && <Icon n="check" size={16} />}</i>
+            {id in done && <i className="meter" style={{ '--v': done[id] }}>{done[id] === 1 && <Icon n="check" size={16} />}</i>}
           </button>
         ))}
       </nav>

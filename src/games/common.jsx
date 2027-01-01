@@ -5,7 +5,8 @@ import { sfx } from '../audio.js'
 import { NetPanel } from '../net/client.jsx'
 
 const BOTS = ['Лола', 'Рустам', 'Камила']
-export const played = id => setState(s => ({ games: { ...s.games, [id]: (s.games[id] || 0) + 1 } }))
+// Победа в зачёт только против компьютера или по сети: на одном телефоне непонятно, чья она
+export const played = (id, won) => setState(s => ({ stats: { ...s.stats, wins: s.stats.wins + (won ? 1 : 0) }, games: { ...s.games, [id]: (s.games[id] || 0) + 1 } }))
 export const Seg = ({ label, value, set, items }) => (
   <div className="seg" role="radiogroup" aria-label={label}>{items.map(([k, t]) => <button type="button" role="radio" aria-checked={value === k} key={k} onClick={() => { sfx('click'); set(k) }}>{t}</button>)}</div>
 )

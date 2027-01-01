@@ -38,7 +38,7 @@ export function Play({ players, limit: len, go, exit, net }) {
     const a = bot(s), t = setTimeout(() => { if (a.t !== 'trade') return step(a); if (players[a.with].bot) return step({ ...a, ok: agrees(s, a) }); sfx('talk'); setPanel(null); setCell(null); setOffer(a) }, a.t === 'end' ? 700 : 950)
     return () => clearTimeout(t)
   }, [s, moving, offer])
-  useEffect(() => { if (over) { setPanel(null); setCell(null); played('monopoly'); sfx((net ? s.winner !== net.seat : players.some(x => x.bot) && s.winner !== 0) ? 'lose' : 'win') } }, [over])
+  useEffect(() => { if (over) { setPanel(null); setCell(null); played('monopoly', net ? s.winner === net.seat : players.some(x => x.bot) && s.winner === 0); sfx((net ? s.winner !== net.seat : players.some(x => x.bot) && s.winner !== 0) ? 'lose' : 'win') } }, [over])
   const b = BOARD[shown[i]], card = !moving && s.card, stuck = p.money + raise(s, i) < 0
   const send = t => { setPanel(null); if (net) net.act(t); else if (players[t.with].bot) step({ ...t, ok: agrees(s, t) }); else setOffer(t) }
   const status = over ? '' : moving ? '' : s.offer && !offer ? `${players[s.offer.with].name}: думает над обменом` : net && i !== net.seat ? '' : s.phase === 'debt' ? (stuck ? 'Долг больше всего имущества' : `Не хватает ${-p.money}. Заложи участок или продай дома`) : s.phase === 'buy' ? `«${b.n}» свободен. Цена ${b.price}` : p.jam && s.phase === 'roll' ? `Пробка. Нужен дубль, попытка ${p.jam} из 3` : s.phase === 'roll' && s.dice ? 'Дубль! Ещё один бросок' : ''

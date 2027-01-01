@@ -8,6 +8,7 @@ const fresh = () => ({
   checkers: { played: 0, won: 0 },
   games: { durak: 0, uno: 0, monopoly: 0, mafia: 0, tictac: 0, ships: 0 },
   newyear: { best: 0 },
+  stats: { wins: 0, earned: 0, snow: 0 },
   friends: [],
   me: '',
   cards: [],
@@ -15,14 +16,15 @@ const fresh = () => ({
   hacker: false,
 })
 
-function load() {
-  const base = fresh()
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY)) || {}
-    for (const k in base)
-      if (k in saved) base[k] = base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) ? { ...base[k], ...saved[k] } : saved[k]
-  } catch { /* хранилище недоступно — играем без сохранения */ }
+// Сохранение накладываем на свежую основу, чтобы новые поля появлялись и у старых игроков
+function lay(saved, base = fresh()) {
+  if (saved.started && !saved.stats) saved = { ...saved, stats: { wins: saved.checkers?.won || 0, earned: Math.max(0, (saved.world?.money || 0) - 20000) } }
+  for (const k in base)
+    if (k in saved) base[k] = base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) ? { ...base[k], ...saved[k] } : saved[k]
   return base
+}
+function load() {
+  try { return lay(JSON.parse(localStorage.getItem(KEY)) || {}) } catch { return fresh() /* хранилище недоступно — играем без сохранения */ }
 }
 
 let state = load()
@@ -33,8 +35,11 @@ export function setState(patch) {
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* то же */ }
   subs.forEach(f => f())
 }
+export const onState = f => (subs.add(f), () => subs.delete(f))
+export const adopt = saved => setState({ ...lay(saved), sound: state.sound, hacker: state.hacker })
+export const clear = () => setState({ ...fresh(), sound: state.sound })
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), getState)
-export const resetProgress = () => setState({ ...fresh(), sound: state.sound, friends: state.friends, me: state.me, cards: state.cards, started: true })
+export const resetProgress = () => setState({ ...fresh(), sound: state.sound, stats: state.stats, friends: state.friends, me: state.me, cards: state.cards, started: true })
 export const resetWorld = () => setState({ world: fresh().world })
 
 export const PREDICTIONS_GOAL = 3

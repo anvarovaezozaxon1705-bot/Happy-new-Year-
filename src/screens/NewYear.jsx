@@ -158,7 +158,7 @@ function Snowball({ menu }) {
         if (f.t === 1) {
           s.fly = null; const ok = hit(f.x, f.y, x, G); s.show = .75
           mark.current.setAttribute('transform', `translate(${f.x} ${f.y})`); mark.current.lastChild.textContent = ok ? '+1' : ''
-          if (ok) { s.score++; s.hurt = .5; setScore(s.score) } sfx(ok ? 'splat' : 'bump'); setSay(ok ? 'Попадание!' : 'Мимо!')
+          if (ok) { setState(x => ({ stats: { ...x.stats, snow: x.stats.snow + 1 } })); s.score++; s.hurt = .5; setScore(s.score) } sfx(ok ? 'splat' : 'bump'); setSay(ok ? 'Попадание!' : 'Мимо!')
           if (!s.left) wait(750).then(() => { if (g.current !== s || !foe.current) return; setEnd({ score: s.score, record: s.score > getState().newyear.best }); if (s.score > getState().newyear.best) setState({ newyear: { best: s.score } }); sfx(s.score > 2 ? 'win' : 'lose') })
         }
       }

@@ -3,11 +3,11 @@
 const BOT = 'With_friendS_games_bot'
 const SHARE = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}`)}&text=${encodeURIComponent('Заходи играть вместе: Ташкент в 3D, карты, монополия, уно и мафия')}`
 const HELLO = 'Привет! Это <b>With friendS</b> 🤝💚 Игры для своих.\n\nГуляй по Ташкенту в 3D, зови друзей в карты, уно, мафию и монополию или отправь открытку с голосом.\n\nС чего начнём?'
-const COMMANDS = [['newyear', 'Новогодний праздник 2027'], ['tashkent', 'Открыть Ташкент'], ['online', 'Играть по сети'], ['cards', 'Поздравить друга'], ['durak', 'Карты: дурак'], ['uno', 'Уно'], ['monopoly', 'Монополия по Ташкенту'], ['mafia', 'Мафия для компании'], ['ships', 'Морской бой'], ['tictac', 'Крестики-нолики'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
-const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси. Работа и гараж — в телефоне.\n\nС друзьями можно играть по сети: создай комнату и отправь ссылку. Или на одном телефоне, передавая его по кругу.\n\nПрогресс сохраняется на твоём телефоне.'
-const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], online: ['👥 Играть по сети', 'online'], cards: ['💌 Поздравить', 'cards'], durak: ['🃏 Дурак', 'durak'], uno: ['🌈 Уно', 'uno'], monopoly: ['🏠 Монополия', 'monopoly'], mafia: ['🕵️ Мафия', 'mafia'], ships: ['🚢 Морской бой', 'ships'], tictac: ['❌ Крестики-нолики', 'tictac'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'] }
+const COMMANDS = [['newyear', 'Новогодний праздник 2027'], ['tashkent', 'Открыть Ташкент'], ['online', 'Играть по сети'], ['cards', 'Поздравить друга'], ['durak', 'Карты: дурак'], ['uno', 'Уно'], ['monopoly', 'Монополия по Ташкенту'], ['mafia', 'Мафия для компании'], ['ships', 'Морской бой'], ['tictac', 'Крестики-нолики'], ['checkers', 'Сыграть в шашки'], ['predictions', 'Прогнозы на 2027'], ['records', 'Рекорды друзей'], ['invite', 'Позвать друзей'], ['help', 'Как играть']]
+const HELP = 'В Ташкенте: джойстик слева, жёлтая кнопка справа. Жёлтая стрелка ведёт к заданию, а если нажать на мини-карту, можно вызвать такси. Работа и гараж — в телефоне.\n\nС друзьями можно играть по сети: создай комнату и отправь ссылку. Или на одном телефоне, передавая его по кругу.\n\nПрогресс сохраняется в твоём Telegram, рекорды друзей — /records.'
+const GAMES = { tashkent: ['🏙 Играть: Ташкент', 'world'], online: ['👥 Играть по сети', 'online'], cards: ['💌 Поздравить', 'cards'], durak: ['🃏 Дурак', 'durak'], uno: ['🌈 Уно', 'uno'], monopoly: ['🏠 Монополия', 'monopoly'], mafia: ['🕵️ Мафия', 'mafia'], ships: ['🚢 Морской бой', 'ships'], tictac: ['❌ Крестики-нолики', 'tictac'], checkers: ['⚫️ Шашки', 'checkers'], predictions: ['🔮 Прогнозы', 'predictions'], records: ['🏆 Рекорды друзей', 'records'] }
 // По этим словам в обычном сообщении узнаём игру
-const WORDS = [[/ташкент|tashkent/, 'tashkent'], [/дурак|дурака/, 'durak'], [/(^|[^а-яё])уно([^а-яё]|$)|^uno$/, 'uno'], [/монопол/, 'monopoly'], [/мафи/, 'mafia'], [/морской|кораблик/, 'ships'], [/крестик/, 'tictac'], [/шашк/, 'checkers'], [/прогноз|предсказ/, 'predictions'], [/открытк|поздрав/, 'cards'], [/по сети|комнат/, 'online']]
+const WORDS = [[/рекорд|таблиц/, 'records'], [/ташкент|tashkent/, 'tashkent'], [/дурак|дурака/, 'durak'], [/(^|[^а-яё])уно([^а-яё]|$)|^uno$/, 'uno'], [/монопол/, 'monopoly'], [/мафи/, 'mafia'], [/морской|кораблик/, 'ships'], [/крестик/, 'tictac'], [/шашк/, 'checkers'], [/прогноз|предсказ/, 'predictions'], [/открытк|поздрав/, 'cards'], [/по сети|комнат/, 'online']]
 
 const PARTY = '🎄 <b>С Новым 2027 годом!</b>\n\nПусть новый год принесёт больше радости, приятных неожиданностей, интересных знакомств, больших достижений и поводов улыбаться.\n\nЖелаем, чтобы мечты становились планами, а планы — реальностью!\n\nА теперь предлагаем немного развлечься. Добро пожаловать на нашу новогоднюю вечеринку! ☃️'
 
@@ -34,8 +34,10 @@ export function answer(msg, site) {
   const all = [{ text: '🎮 Все игры', web_app: { url: `${site}/` } }]
   const name = cmd?.[1], open = (text, label, go) => ({ chat_id, text, reply_markup: { inline_keyboard: [[{ text: label, web_app: { url: `${site}/?go=${go}` } }]] } })
   // Приглашения: «/start room-КОД-игра» и «/start card-КЛЮЧ»
-  const to = /^\/start(?:@\w+)? (?:room-([A-Z2-9]{5})(?:-([a-z]+))?|card-([A-Z2-9]{20}))$/.exec(msg.text || '')
+  const to = /^\/start(?:@\w+)? (?:room-([A-Z2-9]{5})(?:-([a-z]+))?|card-([A-Z2-9]{20})|pal-([A-Z2-9]{10})|(records))$/.exec(msg.text || '')
   if (to?.[3]) return open('Тебе открытка 💌\nНажми, чтобы открыть конверт.', '💌 Открыть', `card-${to[3]}`)
+  if (to?.[4]) return open('Тебя зовут сравнить рекорды 🏆\nПосмотрим, кто впереди?', '🏆 Открыть таблицу', `pal-${to[4]}`)
+  if (to?.[5]) return open('Кто из друзей впереди? 🏆', '🏆 Рекорды', 'records')
   if (to) { const g = Object.values(GAMES).find(x => x[1] === to[2])?.[0].replace('Играть: ', ''); return open(`Тебя зовут играть${g ? `: ${g}` : ''} 🤝💚\nКомната ${to[1]}. Нажми кнопку, друзья уже ждут.`, '🎮 Войти в комнату', `room-${to[1]}`) }
   // Ссылка из приглашения приходит как «/start newyear». Поздравление уже в сообщении, поэтому кнопка ведёт сразу к играм
   if (name === 'newyear' || /^\/start(?:@\w+)? newyear$/.test(msg.text)) return { chat_id, parse_mode: 'HTML', text: PARTY, reply_markup: { inline_keyboard: [[{ text: 'Начать праздник 🎉', web_app: { url: `${site}/?go=newyear-menu` } }]] } }
@@ -52,7 +54,7 @@ export function answer(msg, site) {
   }
   return {
     chat_id, parse_mode: 'HTML', text: name === 'help' ? HELP : HELLO,
-    reply_markup: { inline_keyboard: [[{ text: '🎄 Новый год 2027', web_app: { url: `${site}/?go=newyear` } }], play(site, 'tashkent'), ['online', 'cards'].flatMap(k => play(site, k)), all, [{ text: '💚 Позвать друзей', url: SHARE }]] },
+    reply_markup: { inline_keyboard: [[{ text: '🎄 Новый год 2027', web_app: { url: `${site}/?go=newyear` } }], play(site, 'tashkent'), ['online', 'cards'].flatMap(k => play(site, k)), play(site, 'records'), all, [{ text: '💚 Позвать друзей', url: SHARE }]] },
   }
 }
 

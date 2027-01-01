@@ -12,7 +12,7 @@ function telegram(username = 'With_friendS_games_bot') {
 
 test('бот: в личке кнопки открывают игры', () => {
   const a = answer(priv('/start'), S).reply_markup.inline_keyboard.flat()
-  assert.deepEqual(a.map(b => b.web_app?.url).filter(Boolean), [...['newyear', 'world', 'online', 'cards'].map(g => `${S}/?go=${g}`), `${S}/`])
+  assert.deepEqual(a.map(b => b.web_app?.url).filter(Boolean), [...['newyear', 'world', 'online', 'cards', 'records'].map(g => `${S}/?go=${g}`), `${S}/`])
   assert.equal(answer(priv('/checkers'), S).reply_markup.inline_keyboard[0][0].web_app.url, `${S}/?go=checkers`)
 })
 test('бот: новогоднее поздравление по команде и по приглашению', () => {

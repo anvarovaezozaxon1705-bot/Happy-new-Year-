@@ -58,10 +58,10 @@ export function Play({ mode, level, go, exit, net, players }) {
     const t = g.turn, r = shoot(g.fleet[1 - t], g.shots[t], at); if (!r) return
     sfx({ miss: 'step', hit: 'capture', sunk: 'boom' }[r.res])
     setG({ ...g, shots: g.shots.map((x, i) => (i === t ? r.shots : x)), last: { t, at, res: r.res }, turn: r.res === 'miss' ? 1 - t : t, won: r.won ? t : null })
-    if (r.won) { sfx(ai && t ? 'lose' : 'win'); played('ships') }
+    if (r.won) { sfx(ai && t ? 'lose' : 'win'); played('ships', ai && !t) }
     if (!ai && r.res === 'miss') { setHold(true); setTimeout(() => setHold(false), 1100) }
   }
-  useEffect(() => { if (net && g.won !== null) { sfx(g.won === me ? 'win' : 'lose'); played('ships') } }, [g.won])
+  useEffect(() => { if (net && g.won !== null) { sfx(g.won === me ? 'win' : 'lose'); played('ships', g.won === me) } }, [g.won])
   useEffect(() => { if (net || !ai || placing >= 0 || g.turn !== 1 || g.won !== null) return; const t = setTimeout(() => fire(aim(g.shots[1], remaining(g.fleet[0], g.shots[1]), level)), 850); return () => clearTimeout(t) }, [g])
   const idle = net && placing < 0 && !net.s.ready[1 - me], next = placing >= 0 ? placing : g.turn, curtain = !net && !ai && !hold && g.won === null && next !== me, foe = 1 - me, l = g.last
   const said = l ? `${!net && ai ? (l.t ? 'Компьютер' : 'Ты') : names[l.t]}: ${where(l.at)}, ${RES[l.res]}` : 'Стреляй по полю соперника'

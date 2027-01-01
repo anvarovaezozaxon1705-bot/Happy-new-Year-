@@ -26,7 +26,7 @@ export function Play({ players, go, exit, net }) {
     const k = unoMe ? setTimeout(() => step({ t: 'miss' }), 3200) : wait || players[s.turn].bot ? setTimeout(() => step(bot(s)), wait ? 700 : 1050) : 0
     return () => clearTimeout(k)
   }, [s])
-  useEffect(() => { if (over) { sfx(solo && s.winner !== first ? 'lose' : 'win'); played('uno') } }, [over])
+  useEffect(() => { if (over) { sfx(solo && s.winner !== first ? 'lose' : 'win'); played('uno', solo && s.winner === first) } }, [over])
   const name = i => players[i].name, you = i => solo && i === first, ok = my ? legal(s).map(x => x.id) : [], top = s.pile.at(-1)
   const tap = x => (x.c === 4 ? (sfx('click'), setWild(x)) : step({ t: 'play', id: x.id }))
   const l = s.log, last = !l ? '' : l.what === 'uno' ? `${name(l.who)}: «Уно!»` : l.what === 'miss' ? `${name(l.who)}: забыто «Уно!», ещё две карты` : l.what === 'draw' ? `${name(l.who)}: карта из колоды` : { skip: 'Следующий пропускает ход', '+2': 'Следующий берёт две карты и пропускает ход', '+4': 'Следующий берёт четыре карты и пропускает ход', rev: 'Ход идёт в другую сторону' }[l.v] || ''

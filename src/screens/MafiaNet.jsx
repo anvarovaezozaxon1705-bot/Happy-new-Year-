@@ -9,7 +9,7 @@ const ASK = { mafia: 'Кого убираем этой ночью?', doctor: 'К
 export default function MafiaNet({ net, go, exit }) {
   const { s, seat, wait, act } = net, P = s.players, me = P[seat], [show, setShow] = useState(true), [pick, setPick] = useState(null), my = wait.includes(seat), alive = P.map((_, i) => i).filter(i => P[i].alive)
   useEffect(() => { setPick(null); setShow(s.phase === 'roles'); sfx(s.phase === 'day' ? (s.news?.victim === null ? 'king' : 'boom') : 'back') }, [s.phase, s.night])
-  useEffect(() => { if (s.phase === 'over') { played('mafia'); sfx((me.role === 'mafia') === (s.winner === 'mafia') ? 'win' : 'lose') } }, [s.phase])
+  useEffect(() => { if (s.phase === 'over') { played('mafia', (me.role === 'mafia') === (s.winner === 'mafia')); sfx((me.role === 'mafia') === (s.winner === 'mafia') ? 'win' : 'lose') } }, [s.phase])
   const role = r => <b className={`role ${r}`}>{ROLES[r][0]}</b>, name = i => (i === seat ? 'Ты' : P[i].name)
   const List = ({ of }) => <div className="people" role="radiogroup">{of.map(j => <button type="button" role="radio" aria-checked={pick === j} key={j} onClick={() => { sfx('click'); setPick(j) }}>{P[j].name}</button>)}</div>
   const mates = P.map((_, j) => j).filter(j => j !== seat && P[j].role === 'mafia'), left = <p>Ждём остальных: {s.wait}</p>, v = s.news?.victim

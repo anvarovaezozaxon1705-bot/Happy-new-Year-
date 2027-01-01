@@ -2,6 +2,8 @@ import bot from '../bot/worker.js'
 import RULES from '../src/net/rules.js'
 export { Room } from './room.js'
 export { Card } from './card.js'
+export { Club } from './club.js'
+import { who } from './who.js'
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX = 16 << 20
 const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => ABC[b % ABC.length]).join('')
@@ -52,6 +54,15 @@ export default {
       const x = Object.hasOwn(TYPE, sub) && await card.file(sub, req.headers.get('range')); if (!x) return fail('Нет файла', 404)
       if (x.bad) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${x.size}` } })
       return new Response(x.data, { status: x.part ? 206 : 200, headers: { 'content-type': x.type, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", ...(x.part && { 'content-range': `bytes ${x.from}-${x.to}/${x.size}` }) } })
+    }
+    // Игрок из Telegram: сохранение и таблица рекордов
+    if (kind === 'me' && req.method === 'POST') {
+      if (!(+req.headers.get('content-length') <= 98304)) return fail('Слишком много данных', 413)
+      const b = await req.json().catch(() => null), me = b && await who(b.init, env.BOT_TOKEN); if (!me) return fail('Открой игру заново из бота', 401)
+      const club = env.CLUB.getByName('all'), code = /^[A-Z2-9]{10}$/.test(b.code) ? b.code : ''
+      if (b.act === 'load' || b.act === 'board' || b.act === 'leave' || b.act === 'forget') return json(await club[b.act](me.id))
+      if (b.act === 'save') return b.state && typeof b.state === 'object' && !Array.isArray(b.state) && Number.isSafeInteger(b.rev) ? json(await club.save(me.id, me.name, b.rev, b.state)) : fail('Не удалось прочитать')
+      if (b.act === 'peek' || b.act === 'join') { const r = code && await club[b.act](me.id, code); return !r ? fail('Приглашение больше не работает', 404) : r.full ? fail('В этой таблице уже нет мест') : json(r) }
     }
     return fail('Не найдено', 404)
   },

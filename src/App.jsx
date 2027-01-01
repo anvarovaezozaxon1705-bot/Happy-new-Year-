@@ -12,11 +12,12 @@ import Tictac from './screens/Tictac.jsx'
 import Ships from './screens/Ships.jsx'
 import Predictions from './screens/Predictions.jsx'
 import Online, { Room } from './screens/Online.jsx'
+import Board, { Pal } from './screens/Board.jsx'
 import Cards, { CardPage } from './screens/Cards.jsx'
 
 // Праздник загружается отдельно и не утяжеляет остальные игры
 const NewYear = lazy(() => import('./screens/NewYear.jsx'))
-const SCREENS = { online: Online, cards: Cards, world: World, durak: Durak, uno: Uno, monopoly: Monopoly, mafia: Mafia, tictac: Tictac, ships: Ships, checkers: Checkers, predictions: Predictions }
+const SCREENS = { online: Online, cards: Cards, records: Board, world: World, durak: Durak, uno: Uno, monopoly: Monopoly, mafia: Mafia, tictac: Tictac, ships: Ships, checkers: Checkers, predictions: Predictions }
 // Если к ссылке прилип текст сообщения, отрезаем его
 const current = () => location.hash.slice(1).split(/[^\w-]/)[0]
 
@@ -53,13 +54,15 @@ export default function App() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t) }, [toast])
 
   const go = r => { if (r === current()) return; location.hash = r; if (!r) history.replaceState(null, '', location.pathname + location.search) }
-  const room = /^room-([A-Z2-9]{5})$/i.exec(route), card = /^card-([A-Z2-9]{20})/i.exec(route)
+  const room = /^room-([A-Z2-9]{5})$/i.exec(route), pal = /^pal-([A-Z2-9]{10})/i.exec(route), card = /^card-([A-Z2-9]{20})/i.exec(route)
   const party = /^newyear(?:-(\w+))?$/.exec(route)
-  const Screen = room ? Room : card ? CardPage : Object.hasOwn(SCREENS, route) ? SCREENS[route] : Home
+  const Screen = room ? Room : card ? CardPage : pal ? Pal : Object.hasOwn(SCREENS, route) ? SCREENS[route] : Home
+  // Пока Telegram отдаёт сохранение, игру не открываем
+  if (route.startsWith('tgWebApp')) return <main className="wait">Загружаю твой прогресс…</main>
   return (
     <>
       {party ? <Suspense fallback={<main className="wait">Зажигаем гирлянды…</main>}><NewYear go={go} view={party[1]} /></Suspense>
-        : <Screen key={route} go={go} code={room?.[1].toUpperCase()} id={card?.[1].toUpperCase()} />}
+        : <Screen key={route} go={go} code={room?.[1].toUpperCase()} id={(card || pal)?.[1].toUpperCase()} />}
       <div className={`toast ${toast ? 'on' : ''}`} role="status">{toast}</div>
     </>
   )
