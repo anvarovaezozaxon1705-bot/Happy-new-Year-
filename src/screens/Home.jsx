@@ -37,7 +37,7 @@ function Boot({ done }) {
 }
 
 export default function Home({ go }) {
-  const s = useStore(), [boot, setBoot] = useState(!booted), [ask, setAsk] = useState(false), taps = useRef(0)
+  const s = useStore(), [boot, setBoot] = useState(!booted && !s.started), [ask, setAsk] = useState(false), taps = useRef(0)
   if (boot) return <Boot done={() => { booted = true; setBoot(false) }} />
   const done = sections(s), total = progress(s)
   const egg = () => { if (++taps.current % 7 === 0) dispatchEvent(new Event('friends-egg')) }
